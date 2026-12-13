@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUET Focus</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;color:#fff;min-height:100vh;padding:16px;background:#0f172a}
+#bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(160deg,#7f1d1d,#0f172a 60%) center/cover}
+#bg::after{content:"";position:absolute;inset:0;background:rgba(2,6,23,.55)}
+main{max-width:520px;margin:auto}
+h1{text-align:center;margin:8px 0 16px}
+section{background:rgba(15,23,42,.78);border:1px solid #ffffff22;border-radius:16px;padding:14px;margin-bottom:14px}
+h2{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+input,select,button,.btn{font:inherit;border-radius:10px;border:0;padding:10px}
+input,select{background:#fff;color:#111;min-width:0;width:100%}
+button,.btn{background:#dc2626;color:#fff;cursor:pointer;white-space:nowrap}
+button.ghost{background:#ffffff22}
+ul{list-style:none}
+li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff18}
+li span{flex:1;overflow-wrap:anywhere}
+li.done span{text-decoration:line-through;opacity:.5}
+li input[type=checkbox]{width:20px;height:20px}
+small{opacity:.75}
+.bar{height:10px;background:#ffffff22;border-radius:9px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:#d4af6a}
+.goal{margin-bottom:12px}
+svg{width:100%;height:auto}
+#week{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:10px}
+#week div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.7rem}
+#week i{width:100%;background:#38bdf8;border-radius:5px 5px 0 0}
+#lock{display:none;position:fixed;inset:0;background:#020617;z-index:10;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+#clock{font-size:4.5rem;font-variant-numeric:tabular-nums}
+#warn{color:#fca5a5}
+section{animation:up .5s ease both}
+@keyframes up{from{opacity:0;transform:translateY(20px)}}
+button{transition:transform .1s}button:active{transform:scale(.93)}
+.hero{text-align:center}
+#now{font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums}
+#count{color:#fde047;margin:6px 0;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;margin-bottom:8px}.chips button{flex:1}
+#ring{width:250px;height:250px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#d4af6a var(--p,0%),#1e293b 0)}
+#ring div{width:224px;height:224px;border-radius:50%;background:#020617;display:grid;place-items:center}
+#ring #clock{font-size:3.5rem}
+#quote{color:#fde047;min-height:3em}
+
+:root{--photo:url("buet.jpg");--gold:#d4af6a;--cream:#f5e9da}
+body{background:#160c09;color:var(--cream)}
+#bg{background:var(--photo) center/cover,radial-gradient(ellipse at 50% 0,#6b1a28,transparent 60%),linear-gradient(#2a1410,#120906)}
+#bg::after{background:linear-gradient(#1a0b08b3,#120705e6)}
+header{text-align:center;margin-bottom:16px;padding:56px 16px 28px;border:1px solid #d4af6a66;border-radius:18px;background:linear-gradient(#2a0d1033,#1a0806ee),var(--photo) center/cover,radial-gradient(ellipse at 50% 20%,#8a2433,#3b0d14 55%,#1c0b08);box-shadow:0 16px 40px #000a}
+header span{font-size:.7rem;letter-spacing:4px;color:var(--gold)}
+h1,h2,#now,#clock,#ring #clock{font-family:Georgia,'Times New Roman',serif}
+header h1{font-size:2.5rem;font-weight:400;margin:8px 0;letter-spacing:1px}
+header p{font-style:italic;opacity:.8;font-family:Georgia,serif}
+section{background:linear-gradient(160deg,#3a1a15d9,#1d0d0ad9);backdrop-filter:blur(12px);border:1px solid #d4af6a40;border-radius:18px;padding:20px;box-shadow:0 10px 30px #0008}
+h2{font-weight:400;font-size:1.2rem;color:var(--gold);letter-spacing:.5px;padding-bottom:8px;border-bottom:1px solid #d4af6a33}
+.hero{background:linear-gradient(160deg,#6e1b29e6,#3b0d14e6)}
+.hero h2{border:0}
+#now{font-size:2.6rem;font-weight:400;color:#fff}
+#count,#quote{color:var(--gold)}
+input,select{background:#140907;color:var(--cream);border:1px solid #d4af6a4d;border-radius:10px;padding:12px;color-scheme:dark}
+input::placeholder{color:#f5e9da80}
+input:focus,select:focus{outline:2px solid var(--gold)}
+button{background:linear-gradient(160deg,#8a2433,#5c1220);color:var(--cream);border:1px solid #d4af6a80;border-radius:10px}
+button.ghost{background:transparent}
+.chips button{background:transparent;border-radius:99px}
+.chips button.on{background:var(--gold);color:#1a0b08}
+.bar{height:6px}.bar i,.hero .bar i,#week i{background:linear-gradient(90deg,#a97c3c,#e8c987)}
+#lock{background:radial-gradient(circle at 50% 35%,#4a121c,#120705 70%)}
+#ring{background:conic-gradient(var(--gold) var(--p,0%),#3a1a15 0)}
+#ring div{background:#1a0b08}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<main>
+<header><span>STUDY WITH PURPOSE</span><h1>BUET Focus</h1><p>Discipline today. BUET tomorrow.</p></header>
+<section class="hero">
+  <p id="hello"></p>
+  <div id="now"></div>
+  <p id="count"></p>
+  <p id="level"></p>
+  <div class="bar"><i id="xp"></i></div>
+</section>
+
+<section>
+  <h2>Focus Timer</h2>
+  <div class="chips"><button type="button" data-m="25">25 min</button><button type="button" data-m="45">45 min</button><button type="button" data-m="60">60 min</button></div>
+  <div class="row">
+    <input id="mins" type="number" min="1" max="240" value="25" aria-label="Minute">
+    <select id="goalPick" aria-label="Goal"></select>
+  </div>
+  <div class="row"><select id="taskPick" aria-label="Task"></select><button id="start">Start</button></div>
+</section>
+
+<section>
+  <h2>To-Do List</h2>
+  <form id="taskForm" class="row"><input id="taskText" placeholder="Ki porba?" required><button>Add</button></form>
+  <ul id="tasks"></ul>
+</section>
+
+<section>
+  <h2>Future Goal</h2>
+  <form id="goalForm">
+    <div class="row"><input id="gName" placeholder="Jemon: BUET e chance" required></div>
+    <div class="row">
+      <input id="gDate" type="date" required aria-label="Deadline">
+      <input id="gHours" type="number" min="1" placeholder="Mot ghonta" required>
+      <button>Add</button>
+    </div>
+  </form>
+  <div id="goals"></div>
+</section>
+
+<section>
+  <h2>Progress Map</h2>
+  <div id="map"></div>
+  <p id="stats"></p>
+  <div id="week"></div>
+</section>
+
+<section>
+  <h2>BUET Background</h2>
+  <input id="bgFile" type="file" accept="image/*">
+  <small>Gallery theke BUET campus er ekta chobi select koro.</small>
+</section>
+</main>
+
+<div id="lock">
+  <h2>🔒 Focus Mode</h2>
+  <p id="lockTask"></p>
+  <div id="ring"><div><span id="clock">00:00</span></div></div>
+  <p id="quote"></p>
+  <p id="warn"></p>
+  <button id="full" class="ghost">Full screen</button>
+  <button id="quit" class="ghost">Give up</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'buetFocus';
+let data = {tasks:[], goals:[], days:{}, total:0, left:0, run:null};
+try { Object.assign(data, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+
+function options(select, first, list, label) {
+  const old = select.value;
+  select.replaceChildren(new Option(first, ''), ...list.map(x => new Option(label(x), x.id)));
+  select.value = list.some(x => String(x.id) === old) ? old : '';
+}
+
+function render() {
+  $('tasks').replaceChildren(...data.tasks.map(t => {
+    const li = el('li', undefined, t.done ? 'done' : '');
+    const c = el('input'); c.type = 'checkbox'; c.checked = t.done;
+    c.onchange = () => { t.done = c.checked; save(); render(); };
+    const x = el('button', '✕', 'ghost');
+    x.onclick = () => { data.tasks = data.tasks.filter(a => a !== t); save(); render(); };
+    li.append(c, el('span', t.text), x);
+    return li;
+  }));
+
+  $('goals').replaceChildren(...data.goals.map(g => {
+    const box = el('div', undefined, 'goal');
+    const pct = Math.min(100, g.mins / (g.hours * 60) * 100);
+    const days = Math.round((new Date(g.date + 'T00:00') - new Date(dayKey(new Date()) + 'T00:00')) / 86400000);
+    const bar = el('div', undefined, 'bar'), fill = el('i');
+    fill.style.width = pct + '%'; bar.append(fill);
+    const x = el('button', 'Delete', 'ghost');
+    x.onclick = () => { if (confirm('Goal delete korbe?')) { data.goals = data.goals.filter(a => a !== g); save(); render(); } };
+    box.append(el('b', g.name), bar,
+      el('small', (g.mins/60).toFixed(1) + ' / ' + g.hours + ' ghonta • ' + (days >= 0 ? days + ' din baki' : 'deadline shesh') + ' '), x);
+    return box;
+  }));
+
+  options($('taskPick'), 'Task select koro', data.tasks.filter(t => !t.done), t => t.text);
+  options($('goalPick'), 'Goal select koro', data.goals, g => g.name);
+  drawMap();
+}
+
+// Map: every 5 focus hours unlocks one of 10 stations
+function drawMap() {
+  const hours = data.total / 60, step = 5;
+  const pts = Array.from({length:11}, (_, i) => [ [40,160,280][[0,1,2,1][i%4]], 560 - i*52 ]);
+  const at = Math.min(10, Math.floor(hours / step));
+  let svg = '<svg viewBox="0 0 320 590">';
+  svg += '<polyline fill="none" stroke="#ffffff44" stroke-width="6" points="' + pts.join(' ') + '"/>';
+  svg += '<polyline fill="none" stroke="#d4af6a" stroke-width="6" points="' + pts.slice(0, at+1).join(' ') + '"/>';
+  pts.forEach(([x,y], i) => {
+    svg += '<circle cx="'+x+'" cy="'+y+'" r="17" fill="'+(i <= at ? '#d4af6a' : '#4a231c')+'"/>';
+    svg += '<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="#fff" font-size="13">'+(i === at ? '🧑‍🎓' : i === 10 ? '🏛️' : i*step+'h')+'</text>';
+  });
+  $('map').innerHTML = svg + '</svg>';
+
+  const done = data.tasks.filter(t => t.done).length;
+  $('stats').textContent = 'Mot focus: ' + hours.toFixed(1) + ' ghonta • Task: ' + done + '/' + data.tasks.length + ' • Baire jawa: ' + data.left + ' bar';
+
+  const week = Array.from({length:7}, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const max = Math.max(60, ...week.map(d => data.days[dayKey(d)] || 0));
+  $('week').replaceChildren(...week.map(d => {
+    const m = data.days[dayKey(d)] || 0, col = el('div'), b = el('i');
+    b.style.height = (m / max * 70) + '%';
+    col.append(el('span', Math.round(m) + 'm'), b, el('span', d.toLocaleDateString('en', {weekday:'short'})));
+    return col;
+  }));
+}
+
+$('taskForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('taskText').value.trim();
+  if (!text) return;
+  data.tasks.push({id:Date.now(), text, done:false});
+  e.target.reset(); save(); render();
+};
+$('goalForm').onsubmit = e => {
+  e.preventDefault();
+  data.goals.push({id:Date.now(), name:$('gName').value.trim(), date:$('gDate').value, hours:+$('gHours').value, mins:0});
+  e.target.reset(); save(); render();
+};
+
+/* ---------- Timer: only counts while this page is visible ---------- */
+let last = Date.now(), wake = null, audio = null;
+
+async function stayAwake() {
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+function goFull() {
+  try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+}
+function showLock() {
+  $('lock').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  $('lockTask').textContent = data.run.task || 'Poray mon dao!';
+  $('warn').textContent = '';
+  paint(); stayAwake();
+}
+function hideLock() {
+  $('lock').style.display = 'none';
+  document.body.style.overflow = '';
+  document.title = 'BUET Focus';
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+function paint() {
+  const s = Math.ceil(data.run.remain / 1000);
+  const t = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  $('clock').textContent = t;
+  document.title = t + ' Focus';
+}
+function finish(completed) {
+  const run = data.run;
+  const mins = (run.total - Math.max(0, run.remain)) / 60000;
+  const today = dayKey(new Date());
+  data.days[today] = (data.days[today] || 0) + mins;
+  data.total += mins;
+  const g = data.goals.find(x => String(x.id) === run.goal);
+  if (g) g.mins += mins;
+  data.run = null; save(); hideLock(); render();
+  if (completed) {
+    beep();
+    if (navigator.vibrate) navigator.vibrate([300,150,300]);
+    setTimeout(() => alert('Shabash! Session complete. 5 minute break nao.'), 300);
+  }
+}
+function beep() {
+  if (!audio) return;
+  const o = audio.createOscillator();
+  o.connect(audio.destination); o.frequency.value = 880;
+  o.start(); o.stop(audio.currentTime + 1);
+}
+
+$('start').onclick = () => {
+  const m = Math.min(240, Math.floor(+$('mins').value));
+  if (!(m >= 1)) return alert('Koto minute porba seta dao');
+  try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
+  const task = $('taskPick').value ? $('taskPick').selectedOptions[0].text : '';
+  data.run = {total:m*60000, remain:m*60000, task, goal:$('goalPick').value};
+  last = Date.now(); save(); goFull(); showLock();
+};
+$('full').onclick = goFull;
+$('quit').onclick = () => {
+  if (prompt('Sotti chere dibe? Likho: ami haar manlam') === 'ami haar manlam') finish(false);
+};
+
+setInterval(() => {
+  const now = Date.now();
+  if (data.run && !document.hidden) {
+    data.run.remain -= now - last;
+    if (data.run.remain <= 0) finish(true); else { paint(); save(); }
+  }
+  last = now;
+}, 250);
+
+document.addEventListener('visibilitychange', () => {
+  if (!data.run) return;
+  if (document.hidden) { data.left++; save(); }
+  else {
+    last = Date.now(); stayAwake();
+    $('warn').textContent = '⚠️ Tumi baire giyechile! Oi somoy timer cholenai.';
+    drawMap();
+  }
+});
+
+/* ---------- Background photo ---------- */
+const setBg = url => document.documentElement.style.setProperty('--photo', 'url("' + url + '")');
+$('bgFile').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', 0.7);
+    setBg(url);
+    try { localStorage.setItem(KEY + 'Bg', url); } catch (err) { alert('Chobi save hoyni, choto chobi dao'); }
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+};
+try { const b = localStorage.getItem(KEY + 'Bg'); if (b) setBg(b); } catch (e) {}
+
+render();
+if (data.run) showLock();
+</script>
+
+<script>
+/* ---------- Dynamic extras ---------- */
+const quotes = ['Ajker porai kalker BUET.','Ekta chapter, ek dhap kache.','Phone pore, swopno age.','Kothin lagche mane tumi shikhcho.','Aro ektu! Tumi parbe.'];
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { $('mins').value = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b)); });
+
+function streak() {
+  const d = new Date();
+  const ok = () => (data.days[dayKey(d)] || 0) >= 1;
+  if (!ok()) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (ok()) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function live() {
+  const now = new Date(), h = now.getHours();
+  $('hello').textContent = h < 5 ? '🌙 Onek raat, ebar ghumao' : h < 12 ? '🌅 Shuvo sokal!' : h < 17 ? '☀️ Shuvo dupur!' : '🌆 Shuvo sondha!';
+  $('now').textContent = now.toLocaleTimeString('en-US');
+  const g = data.goals.map(x => ({name:x.name, end:new Date(x.date + 'T00:00')})).filter(x => x.end > now).sort((a,b) => a.end - b.end)[0];
+  if (g) {
+    const s = Math.floor((g.end - now) / 1000);
+    $('count').textContent = '⏳ ' + g.name + ': ' + Math.floor(s/86400) + ' din ' + Math.floor(s%86400/3600) + ' ghonta ' + Math.floor(s%3600/60) + ' min ' + (s%60) + ' sec';
+  } else $('count').textContent = '🚀 Niche ekta goal set koro';
+  $('level').textContent = '⭐ Level ' + (Math.floor(data.total/120) + 1) + '  •  🔥 ' + streak() + ' din streak';
+  $('xp').style.width = (data.total % 120) / 1.2 + '%';
+}
+function confetti() {
+  for (let i = 0; i < 40; i++) {
+    const c = el('span', ['🎉','⭐','🎓','✨'][i%4]);
+    c.style.cssText = 'position:fixed;top:-30px;z-index:20;pointer-events:none;left:' + Math.random()*95 + 'vw';
+    document.body.append(c);
+    c.animate([{transform:'none'}, {transform:'translateY(110vh) rotate(360deg)'}], {duration:2000 + Math.random()*2000, fill:'forwards'}).onfinish = () => c.remove();
+  }
+}
+const oldPaint = paint;
+paint = function () {
+  oldPaint();
+  $('ring').style.setProperty('--p', (100 - data.run.remain / data.run.total * 100) + '%');
+  $('quote').textContent = quotes[Math.floor((data.run.total - data.run.remain) / 30000) % quotes.length];
+};
+const oldFinish = finish;
+finish = function (completed) { oldFinish(completed); live(); if (completed) confetti(); };
+$('tasks').addEventListener('change', e => { if (e.target.checked) confetti(); });
+setInterval(live, 1000);
+live();
+</script>
+</body>
+</html>
