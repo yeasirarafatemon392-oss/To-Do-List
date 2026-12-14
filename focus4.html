@@ -657,6 +657,189 @@ extras();
 show('focus');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<style>
+#reader{display:none;position:fixed;inset:0;z-index:12;background:#120705;flex-direction:column}
+.rbar{display:flex;gap:6px;align-items:center;padding:8px}
+.rbar span{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pageBox{flex:1;overflow:auto;text-align:center}
+#pageBox canvas{background:#fff}
+#aiBox{display:none;max-height:55vh;overflow:auto;padding:10px;border-top:1px solid var(--gold);background:#1d0d0a}
+#answer{white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 0;line-height:1.6}
+</style>
+<div id="reader">
+  <div class="rbar"><button id="rClose" class="ghost">✕</button><span id="rName"></span><b id="rTime"></b></div>
+  <div id="pageBox"><canvas id="page"></canvas></div>
+  <div id="aiBox">
+    <div class="row"><button id="explain">বুঝিয়ে দাও</button><button id="quiz">প্রশ্ন করো</button><button id="shareAi" class="ghost">অন্য AI অ্যাপ</button></div>
+    <form id="askForm" class="row"><input id="ask" placeholder="কোন অংশ বোঝোনি?" required><button>জিজ্ঞেস</button></form>
+    <div id="answer"></div>
+  </div>
+  <div class="rbar"><button id="prev">◀</button><button id="zOut" class="ghost">−</button><span id="pNo"></span><button id="zIn" class="ghost">+</button><button id="aiBtn">AI</button><button id="nextPage">▶</button></div>
+</div>
+
+<script>
+/* ========== PDF slides + AI help ========== */
+(() => {
+const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const KEYNAME = 'buetFocusKey';
+const MODEL = 'gemini-3.8-flash';
+const getKey = () => { try { return localStorage.getItem(KEYNAME) || ''; } catch (e) { return ''; } };
+
+/* PDFs are kept on this phone in IndexedDB */
+function db(mode, action) {
+  return new Promise((ok, fail) => {
+    const open = indexedDB.open('buetFocusPdf', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('files', {keyPath:'id'});
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('files', mode);
+      const req = action(tx.objectStore('files'));
+      tx.oncomplete = () => { open.result.close(); ok(req.result); };
+      tx.onerror = () => fail(tx.error);
+    };
+  });
+}
+
+let lib = null;
+function loadLib() {
+  if (!lib) lib = new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = CDN + 'pdf.min.js'; s.crossOrigin = 'anonymous';
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js'; fetch(CDN + 'pdf.worker.min.js').catch(() => {}); ok(); };
+    s.onerror = () => { lib = null; s.remove(); fail(new Error('load')); };
+    document.head.append(s);
+  });
+  return lib;
+}
+
+let doc = null, file = null, page = 1, zoom = 1, drawing = Promise.resolve();
+function draw() {
+  drawing = drawing.then(async () => {
+    if (!doc) return;
+    const p = await doc.getPage(page);
+    const base = p.getViewport({scale:1});
+    const css = $('pageBox').clientWidth * zoom;
+    const view = p.getViewport({scale:css / base.width * Math.min(2, devicePixelRatio || 1)});
+    const c = $('page');
+    c.width = view.width; c.height = view.height; c.style.width = css + 'px';
+    await p.render({canvasContext:c.getContext('2d'), viewport:view}).promise;
+    $('pNo').textContent = page + ' / ' + doc.numPages;
+  }).catch(() => { $('pNo').textContent = 'পেজ দেখানো গেল না'; });
+}
+async function openPdf(f) {
+  try {
+    await loadLib();
+    doc = await pdfjsLib.getDocument({data:await f.blob.arrayBuffer(), isEvalSupported:false}).promise;
+  } catch (e) { return alert('PDF খোলা গেল না। প্রথমবার ইন্টারনেট লাগবে, আর ফাইলটা ঠিক আছে কিনা দেখো।'); }
+  file = f; page = Math.min(f.page || 1, doc.numPages); zoom = 1;
+  $('rName').textContent = f.name; $('answer').textContent = ''; $('aiBox').style.display = 'none';
+  $('reader').style.display = 'flex'; document.body.style.overflow = 'hidden';
+  draw();
+}
+function turn(n) {
+  if (!doc || n < 1 || n > doc.numPages) return;
+  page = n; file.page = n; $('answer').textContent = ''; $('pageBox').scrollTo(0, 0);
+  db('readwrite', s => s.put(file)).catch(() => {});
+  draw();
+}
+$('prev').onclick = () => turn(page - 1);
+$('nextPage').onclick = () => turn(page + 1);
+$('zIn').onclick = () => { zoom = Math.min(3, zoom + .25); draw(); };
+$('zOut').onclick = () => { zoom = Math.max(1, zoom - .25); draw(); };
+$('rClose').onclick = () => { $('reader').style.display = 'none'; document.body.style.overflow = data.run ? 'hidden' : ''; };
+$('aiBtn').onclick = () => { $('aiBox').style.display = $('aiBox').style.display === 'block' ? 'none' : 'block'; };
+setInterval(() => { $('rTime').textContent = data.run ? $('clock').textContent : ''; }, 500);
+
+/* AI: the current page is sent as a picture together with the question */
+const pageImage = () => {
+  const src = $('page'), k = Math.min(1, 1400 / Math.max(src.width, src.height)), c = document.createElement('canvas');
+  c.width = src.width * k; c.height = src.height * k;
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return c;
+};
+let busy = false;
+async function askAi(question) {
+  if (!getKey()) { $('answer').textContent = 'আগে "আমি" ট্যাবে AI key বসাও, অথবা "অন্য AI অ্যাপ" চাপো।'; return; }
+  if (busy) return;
+  busy = true; $('answer').textContent = 'ভাবছি...';
+  const asked = page;
+  try {
+    await drawing;
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'x-goog-api-key':getKey()},
+      body:JSON.stringify({contents:[{parts:[
+        {inline_data:{mime_type:'image/jpeg', data:pageImage().toDataURL('image/jpeg', .8).split(',')[1]}},
+        {text:'তুমি BUET ভর্তি পরীক্ষার্থীর শিক্ষক। এই স্লাইড দেখে সহজ বাংলায় উত্তর দাও, markdown ব্যবহার করবে না। ' + question}
+      ]}]})
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(res.status === 429 ? 'ফ্রি লিমিট শেষ, একটু পরে চেষ্টা করো।' : (json.error && json.error.message) || 'Error ' + res.status);
+    const text = (json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    if (asked === page) $('answer').textContent = text || 'কোনো উত্তর আসেনি, আবার চেষ্টা করো।';
+  } catch (e) {
+    $('answer').textContent = 'হলো না: ' + (e instanceof TypeError ? 'ইন্টারনেট চালু আছে কিনা দেখো।' : e.message);
+  }
+  busy = false;
+}
+$('explain').onclick = () => askAi('এই পেজটা ধাপে ধাপে বুঝিয়ে দাও, দরকার হলে একটা উদাহরণ দাও।');
+$('quiz').onclick = () => askAi('এই পেজ থেকে ৫টা অনুশীলন প্রশ্ন করো। সব প্রশ্নের শেষে উত্তরগুলো আলাদা করে দাও।');
+$('askForm').onsubmit = e => { e.preventDefault(); askAi($('ask').value.trim()); };
+
+/* Sharing to another AI app: allow 5 minutes away without pausing the timer */
+let leaving = false;
+$('shareAi').onclick = async () => {
+  await drawing;
+  const blob = await new Promise(ok => pageImage().toBlob(ok, 'image/jpeg', .85));
+  const img = new File([blob], 'slide.jpg', {type:'image/jpeg'});
+  if (!navigator.canShare || !navigator.canShare({files:[img]})) { $('answer').textContent = 'এই ব্রাউজারে শেয়ার করা যায় না। স্ক্রিনশট নিয়ে AI অ্যাপে দাও।'; return; }
+  leaving = true;
+  try { await navigator.share({files:[img], text:'এই স্লাইডটা সহজ বাংলায় বুঝিয়ে দাও।'}); }
+  catch (e) { if (!document.hidden) leaving = false; }
+};
+document.addEventListener('visibilitychange', () => {
+  if (!data.run) { leaving = false; return; }
+  if (document.hidden && leaving) { data.run.aiAt = Date.now(); data.left--; save(); }
+  else if (!document.hidden && data.run.aiAt) {
+    data.run.remain -= Math.min(Date.now() - data.run.aiAt, 300000);
+    delete data.run.aiAt; leaving = false; $('warn').textContent = ''; save(); drawMap();
+  }
+});
+
+/* file list, key setting */
+panel('focus', '📚 আমার স্লাইড', '<input id="pdfIn" type="file" accept="application/pdf" multiple><ul id="pdfList"></ul>');
+panel('me', 'AI সেটিং', '<form id="keyForm" class="row"><input id="key" type="password" placeholder="Gemini API key" autocomplete="off" required><button>সেভ</button></form><p id="keyState" class="muted"></p><button id="keyDel" type="button" class="ghost">Key মুছো</button><p class="muted">Key পাবে aistudio.google.com/apikey থেকে (১৮+ বয়স লাগে)। এটা শুধু এই ফোনে থাকে, কাউকে দিও না। AI ব্যবহার করলে স্লাইডের পেজ Google-এ যায়।</p>');
+const keyState = () => $('keyState').textContent = getKey() ? '✅ Key বসানো আছে' : 'Key বসানো নেই';
+$('keyForm').onsubmit = e => { e.preventDefault(); try { localStorage.setItem(KEYNAME, $('key').value.trim()); } catch (err) {} e.target.reset(); keyState(); };
+$('keyDel').onclick = () => { try { localStorage.removeItem(KEYNAME); } catch (e) {} keyState(); };
+
+async function list() {
+  let files = [];
+  try { files = await db('readonly', s => s.getAll()); } catch (e) {}
+  $('pdfList').replaceChildren(...files.map(f => {
+    const b = el('button', 'পড়ো'); b.onclick = () => openPdf(f);
+    return row(f.name, async () => { await db('readwrite', s => s.delete(f.id)); list(); }, b);
+  }));
+}
+$('pdfIn').onchange = async e => {
+  let n = 0;
+  for (const f of e.target.files) {
+    try { await db('readwrite', s => s.put({id:Date.now() + '-' + n++, name:f.name, blob:f, page:1})); }
+    catch (err) { alert('PDF সেভ হয়নি, ফোনে জায়গা আছে কিনা দেখো।'); }
+  }
+  e.target.value = ''; list();
+};
+
+$('full').insertAdjacentHTML('beforebegin', '<button id="slides">📖 স্লাইড পড়ো</button>');
+$('slides').onclick = async () => {
+  const files = await db('readonly', s => s.getAll()).catch(() => []);
+  if (!files.length) return alert('আগে "আমার স্লাইড" থেকে PDF যোগ করো');
+  openPdf(files.find(f => file && f.id === file.id) || files[files.length - 1]);
+};
+list(); keyState(); show('focus');
+})();
+</script>
 </body>
+
 
 </html>
