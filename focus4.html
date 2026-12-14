@@ -839,7 +839,196 @@ $('slides').onclick = async () => {
 list(); keyState(); show('focus');
 })();
 </script>
+<style>
+#exam{display:none;position:fixed;inset:0;z-index:13;background:#160c09;flex-direction:column}
+#eBody{flex:1;overflow:auto;padding:12px;max-width:640px;width:100%;margin:auto}
+#eText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.15rem;line-height:1.7;padding:12px 0}
+#mini{font:2.2rem Georgia,serif;text-align:center}
+#mini.over{color:#f87171}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px 0}
+#exam .grid button{padding:8px 0;background:#2a1410}
+#exam .grid button.done{background:#166534}
+#exam .grid button.later{background:#a16207}
+#exam .grid button.now{outline:3px solid var(--gold)}
+.res{border-bottom:1px solid #d4af6a33;padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.res button{margin:6px 6px 0 0;background:transparent}
+.res button.on{background:var(--gold);color:#1a0b08}
+</style>
+<div id="exam">
+  <div class="rbar"><button id="eHide" class="ghost">✕</button><span id="eTitle"></span><b id="eClock"></b></div>
+  <div id="eBody"></div>
+</div>
+
+<script>
+/* ========== AI model exam ========== */
+(() => {
+const MODEL = 'gemini-3.8-flash';
+const SUBJECTS = [['পদার্থবিজ্ঞান','Physics'], ['রসায়ন','Chemistry'], ['উচ্চতর গণিত','Math']];
+const KINDS = {direct:'প্রশ্নব্যাংক ধাঁচ', concept:'ধারণাভিত্তিক', hard:'খুব কঠিন'};
+const PLAN = {direct:8, concept:10, hard:2};
+const getKey = () => { try { return localStorage.getItem('buetFocusKey') || ''; } catch (e) { return ''; } };
+const clockText = sec => { const a = Math.abs(sec), h = Math.floor(a / 3600); return (sec < 0 ? '+' : '') + (h ? h + ':' : '') + two(Math.floor(a % 3600 / 60)) + ':' + two(a % 60); };
+let making = false, last = Date.now();
+
+panel('practice', '📝 BUET মডেল টেস্ট',
+  '<p>৬০টা প্রশ্ন, ৩ ঘণ্টা। প্রতি বিষয়ে ৮টা প্রশ্নব্যাংক ধাঁচ, ১০টা ধারণাভিত্তিক, ২টা খুব কঠিন।</p>' +
+  '<div class="row"><select id="eScope" aria-label="সিলেবাস"><option value="all">পুরো সিলেবাস</option><option value="done">শুধু শেষ করা অধ্যায়</option></select></div>' +
+  '<label class="check">প্রতি প্রশ্নে মিনিট <input id="ePer" type="number" min="1" max="30" value="3" style="width:90px"></label>' +
+  '<div class="row"><button id="eNew">প্রশ্ন বানাও</button><button id="eOpen" class="ghost">পরীক্ষা খোলো</button></div><p id="eStatus" class="muted">AI key আর ইন্টারনেট লাগবে।</p>');
+
+async function generate(name, english, scope) {
+  let chapters = data.chapters.filter(c => c.sub.startsWith(english) && (scope === 'all' || c.done));
+  if (!chapters.length) chapters = data.chapters.filter(c => c.sub.startsWith(english));
+  const prompt = 'You set papers for the BUET (Bangladesh) engineering admission test. Write exactly 20 ORIGINAL written-answer ' + english +
+    ' problems in Bangla, using only these HSC chapters: ' + chapters.map(c => c.name).join(', ') + '. Mix: 8 of type "direct" (standard question bank style), ' +
+    '10 of type "concept" (need real understanding), 2 of type "hard" (very challenging, multi-step). Each must be solvable in a few minutes except the hard ones, ' +
+    'have complete data and one definite answer. Write maths with plain Unicode symbols, never LaTeX or markdown. Solve each problem yourself and check the numbers. ' +
+    'Return a JSON array of 20 objects with keys "type", "question", "answer" (final answer with a short solution in Bangla).';
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
+    method:'POST', headers:{'Content-Type':'application/json', 'x-goog-api-key':getKey()},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}], generationConfig:{responseMimeType:'application/json'}})
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(res.status === 429 ? 'ফ্রি লিমিট শেষ, কিছুক্ষণ পরে আবার চাপো।' : (json.error && json.error.message) || 'Error ' + res.status);
+  let list;
+  try { list = JSON.parse((json.candidates[0].content.parts).map(p => p.text || '').join('')); } catch (e) {}
+  const ok = Array.isArray(list) ? list.filter(q => q && q.question && q.answer && PLAN[q.type]) : [];
+  const picked = Object.entries(PLAN).flatMap(([type, n]) => ok.filter(q => q.type === type).slice(0, n));
+  if (picked.length < 20) throw new Error('AI পুরো ২০টা প্রশ্ন দেয়নি, আবার চাপো।');
+  return picked.map(q => ({sub:name, type:q.type, text:String(q.question), answer:String(q.answer)}));
+}
+
+$('eNew').onclick = async () => {
+  if (making) return;
+  if (!getKey()) return alert('আগে "আমি" ট্যাবে AI key বসাও');
+  if (data.exam && data.exam.end && !data.exam.over) return alert('একটা পরীক্ষা চলছে, আগে সেটা শেষ করো');
+  if (data.exam && data.exam.ready && !confirm('আগের প্রশ্নপত্র মুছে নতুন বানাবে?')) return;
+  const per = Math.max(1, Math.min(30, Math.floor(+$('ePer').value) || 3)), scope = $('eScope').value;
+  // an unfinished paper is continued, so finished subjects are not asked for again
+  if (!data.exam || data.exam.ready) data.exam = {qs:[], ready:false};
+  making = true;
+  try {
+    for (let i = data.exam.qs.length / 20; i < 3; i++) {
+      $('eStatus').textContent = SUBJECTS[i][0] + ' এর প্রশ্ন বানানো হচ্ছে (' + (i + 1) + '/3)...';
+      const made = await generate(...SUBJECTS[i], scope);
+      data.exam.qs.push(...made); save();
+    }
+    data.exam.qs.forEach(q => Object.assign(q, {left:per * 60, state:'', note:'', mark:null}));
+    Object.assign(data.exam, {ready:true, at:0, end:0, over:false}); save();
+    $('eStatus').textContent = '✅ ৬০টা প্রশ্ন তৈরি। "পরীক্ষা খোলো" চাপো।';
+  } catch (e) {
+    $('eStatus').textContent = 'হলো না: ' + (e instanceof TypeError ? 'ইন্টারনেট চালু আছে কিনা দেখো।' : e.message) + ' আবার "প্রশ্ন বানাও" চাপলে বাকিটা বানাবে।';
+  }
+  making = false;
+};
+
+const body = () => $('eBody');
+const button = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
+const rowOf = (...items) => { const d = el('div', undefined, 'row'); items.forEach(b => b.style.flex = '1'); d.append(...items); return d; };
+
+function open() {
+  if (!data.exam || !data.exam.ready) return alert('আগে প্রশ্ন বানাও');
+  $('exam').style.display = 'flex'; document.body.style.overflow = 'hidden';
+  last = Date.now();
+  if (data.exam.over) results(); else if (data.exam.end) question(); else intro();
+}
+$('eOpen').onclick = open;
+$('eHide').onclick = () => { $('exam').style.display = 'none'; document.body.style.overflow = ''; };
+
+function intro() {
+  $('eTitle').textContent = 'মডেল টেস্ট'; $('eClock').textContent = '3:00:00';
+  body().replaceChildren(el('p', 'শুরু করলে ৩ ঘণ্টার ঘড়ি চলবে, পেজ বন্ধ করলেও থামবে না। খাতা-কলম নিয়ে বসো।'), el('p', ''),
+    button('পরীক্ষা শুরু', () => { data.exam.end = Date.now() + 3 * 3600000; last = Date.now(); save(); question(); }));
+}
+
+function go(i) { data.exam.at = (i + 60) % 60; save(); question(); body().scrollTop = 0; }
+function mini() {
+  const q = data.exam.qs[data.exam.at], m = $('mini');
+  if (!m) return;
+  m.textContent = '⏱️ ' + clockText(Math.ceil(q.left));
+  m.className = q.left <= 0 ? 'over' : '';
+}
+function question() {
+  const x = data.exam, i = x.at, q = x.qs[i];
+  $('eTitle').textContent = q.sub + ' • ' + (i + 1) + '/60';
+  const m = el('div'); m.id = 'mini';
+  const text = el('div', q.text); text.id = 'eText';
+  const note = el('textarea'); note.placeholder = 'উত্তর লিখতে চাইলে এখানে লেখো'; note.value = q.note;
+  note.oninput = () => { q.note = note.value; save(); };
+  const grid = el('div', undefined, 'grid');
+  x.qs.forEach((a, n) => grid.append(button(n + 1, () => go(n), [a.state, n === i ? 'now' : ''].join(' ').trim())));
+  body().replaceChildren(
+    el('p', KINDS[q.type], 'muted'), m,
+    rowOf(button('− ১ মিনিট', () => { q.left -= 60; save(); mini(); }, 'ghost'), button('+ ১ মিনিট', () => { q.left += 60; save(); mini(); }, 'ghost')),
+    text, note,
+    rowOf(button('✅ হয়ে গেছে', () => { q.state = 'done'; go(i + 1); }), button('🔁 পরে করব', () => { q.state = 'later'; go(i + 1); }, 'ghost')),
+    rowOf(button('◀ আগের', () => go(i - 1), 'ghost'), button('পরের ▶', () => go(i + 1), 'ghost')),
+    el('p', 'সবুজ: হয়েছে • হলুদ: পরে করবে। যেকোনো নম্বর চেপে যাও।', 'muted'), grid,
+    rowOf(button('পরীক্ষা শেষ (Done)', () => {
+      const rest = x.qs.filter(a => a.state !== 'done').length;
+      if (confirm(rest ? rest + 'টা প্রশ্ন বাকি। তবুও শেষ করবে?' : 'পরীক্ষা জমা দেবে?')) submit();
+    })));
+  mini();
+}
+
+function submit() {
+  const x = data.exam;
+  if (x.over) return;
+  x.over = true;
+  const mins = Math.max(0, Math.min(180, 180 - (x.end - Date.now()) / 60000)), today = dayKey(new Date());
+  data.days[today] = (data.days[today] || 0) + mins; data.total += mins;
+  save(); render(); extras(); results();
+}
+
+function results() {
+  const x = data.exam;
+  $('eTitle').textContent = 'ফলাফল'; $('eClock').textContent = '';
+  const score = el('h2');
+  const update = () => score.textContent = 'নম্বর: ' + x.qs.reduce((s, q) => s + (q.mark || 0), 0) + ' / 60';
+  const items = x.qs.map((q, i) => {
+    const d = el('div', undefined, 'res');
+    d.append(el('b', (i + 1) + '. ' + q.sub + ' • ' + KINDS[q.type]), el('div', q.text));
+    if (q.note) d.append(el('div', 'তোমার উত্তর: ' + q.note, 'muted'));
+    const sol = el('details'); sol.append(el('summary', 'সমাধান দেখো'), el('div', q.answer)); d.append(sol);
+    const marks = [['পেরেছি', 1], ['অর্ধেক', .5], ['পারিনি', 0]].map(([label, v]) => {
+      const b = button(label, () => { q.mark = v; save(); marks.forEach(a => a.classList.remove('on')); b.classList.add('on'); update(); }, q.mark === v ? 'on' : '');
+      return b;
+    });
+    d.append(...marks);
+    return d;
+  });
+  const keep = button(x.saved ? 'রেকর্ডে সেভ হয়েছে ✅' : 'রেকর্ডে সেভ করো', () => {
+    if (x.saved) return;
+    data.tests.push({name:'BUET মডেল টেস্ট', got:x.qs.reduce((s, q) => s + (q.mark || 0), 0), of:60, date:dayKey(new Date())});
+    x.saved = true; keep.textContent = 'রেকর্ডে সেভ হয়েছে ✅'; save(); extras();
+  });
+  update();
+  body().replaceChildren(score, el('p', 'সমাধান মিলিয়ে নিজে নম্বর দাও। AI ভুল করতে পারে, সন্দেহ হলে বই দেখো।', 'muted'), ...items, el('p', ''), keep);
+  body().scrollTop = 0;
+}
+
+setInterval(() => {
+  const now = Date.now(), passed = (now - last) / 1000, x = data.exam;
+  last = now;
+  if (!x || !x.ready || x.over || !x.end) return;
+  const remain = Math.ceil((x.end - now) / 1000);
+  const visible = $('exam').style.display === 'flex';
+  if (remain <= 0) { submit(); if (visible) alert('৩ ঘণ্টা শেষ, পরীক্ষা জমা হয়ে গেছে।'); return; }
+  if (!visible) return;
+  $('eClock').textContent = clockText(remain);
+  if (!document.hidden) {
+    const q = x.qs[x.at], before = q.left;
+    q.left -= passed; save(); mini();
+    if (before > 0 && q.left <= 0 && navigator.vibrate) navigator.vibrate(400);
+  }
+}, 500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) last = Date.now(); });
+if (data.exam && data.exam.ready) $('eStatus').textContent = data.exam.over ? 'আগের পরীক্ষার ফলাফল "পরীক্ষা খোলো"-তে আছে।' : 'প্রশ্নপত্র তৈরি আছে।';
+show('focus');
+})();
+</script>
 </body>
+
 
 
 </html>
