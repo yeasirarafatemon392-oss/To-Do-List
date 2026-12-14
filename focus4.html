@@ -1027,7 +1027,173 @@ if (data.exam && data.exam.ready) $('eStatus').textContent = data.exam.over ? '�
 show('focus');
 })();
 </script>
+<style>
+#prac{display:none;position:fixed;inset:0;z-index:13;background:#160c09;flex-direction:column}
+#prBody{flex:1;overflow:auto;padding:12px;max-width:640px;width:100%;margin:auto}
+.qtext{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;padding:8px 0}
+#prChapters{max-height:220px;overflow:auto;margin-bottom:8px}
+#prac .res button.ghost.on,#bankList button.on{background:var(--gold);color:#1a0b08}
+</style>
+<div id="prac">
+  <div class="rbar"><button id="prClose" class="ghost">✕</button><span id="prTitle"></span><b id="prTime"></b></div>
+  <div id="prBody"></div>
+</div>
+
+<script>
+/* ========== Chapter-wise practice + saved question bank ========== */
+(() => {
+const MODEL = 'gemini-3.8-flash';
+const SUB = {Physics:'পদার্থবিজ্ঞান', Chemistry:'রসায়ন', Math:'উচ্চতর গণিত'};
+const LEVEL = {
+  basic:['বেসিক', 'basic: direct use of one concept or formula, for building foundations'],
+  higher:['উচ্চতর', 'higher: BUET admission standard, combining two or more ideas'],
+  top:['সবচেয়ে কঠিন', 'toughest: JEE Advanced difficulty, multi-step and non-routine']
+};
+const STYLE = {
+  Physics:{mix:['মিশ্র', 'a mix of styles'], jee:['IIT JEE ধাঁচ', 'the style of IIT JEE problems'], rh:['Resnick Halliday ধাঁচ', 'the concept-rich applied style of Resnick and Halliday']},
+  Chemistry:{mix:['মিশ্র', 'a mix of styles'], bd:['হাজারী/গুহ/লিংকন ধাঁচ', 'the numerical style of popular Bangladeshi HSC chemistry books'], jee:['IIT JEE ধাঁচ', 'the style of IIT JEE problems']},
+  Math:{mix:['মিশ্র', 'a mix of styles'], jee:['IIT JEE ধাঁচ', 'the style of IIT JEE problems'], intl:['বিদেশি বইয়ের ধাঁচ', 'the style of well regarded international calculus and integration textbooks'], bd:['বাংলাদেশি বোর্ড/ভর্তি ধাঁচ', 'Bangladeshi HSC and admission style']}
+};
+const getKey = () => { try { return localStorage.getItem('buetFocusKey') || ''; } catch (e) { return ''; } };
+if (!Array.isArray(data.bank)) data.bank = [];
+let busy = false, last = Date.now();
+
+const button = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
+const options = obj => Object.entries(obj).map(([k, v]) => '<option value="' + k + '">' + (Array.isArray(v) ? v[0] : v) + '</option>').join('');
+
+panel('practice', '🎯 অধ্যায়ভিত্তিক প্র্যাকটিস',
+  '<div class="row"><select id="prSub" aria-label="বিষয়">' + options(SUB) + '</select><select id="prLevel" aria-label="লেভেল">' + options(LEVEL) + '</select></div>' +
+  '<p class="muted">এক বা একাধিক অধ্যায় বেছে নাও:</p><div id="prChapters"></div>' +
+  '<div class="row"><select id="prStyle" aria-label="ধাঁচ"></select><select id="prCount" aria-label="প্রশ্ন সংখ্যা"><option value="5">৫টা প্রশ্ন</option><option value="10">১০টা প্রশ্ন</option><option value="20">২০টা প্রশ্ন</option><option value="0">আনলিমিটেড</option></select></div>' +
+  '<div class="row"><button id="prStart">শুরু করো</button><button id="prResume" class="ghost">আগেরটা চালাও</button></div><p class="muted">AI key আর ইন্টারনেট লাগবে। প্রশ্নগুলো AI-এর বানানো, ভুল থাকতে পারে।</p>');
+panel('practice', '💾 সেভ করা প্রশ্ন', '<div class="row"><select id="bankSub" aria-label="বিষয়"><option value="">সব বিষয়</option>' + options(SUB) + '</select></div><p id="bankCount" class="muted"></p><div id="bankList"></div>');
+
+function chapterList() {
+  const sub = $('prSub').value;
+  $('prChapters').replaceChildren(...data.chapters.filter(c => c.sub.startsWith(sub)).map(c => {
+    const label = el('label', undefined, 'check'), box = el('input');
+    box.type = 'checkbox'; box.value = c.name;
+    label.append(box, document.createTextNode(c.name));
+    return label;
+  }));
+  $('prStyle').innerHTML = options(STYLE[sub]);
+}
+$('prSub').onchange = chapterList;
+
+/* save / unsave a question; refuse if phone storage is full */
+const inBank = q => data.bank.find(b => b.text === q.text);
+function toggleSave(q) {
+  const old = inBank(q);
+  if (old) data.bank = data.bank.filter(b => b !== old);
+  else data.bank.push({text:q.text, answer:q.answer, sub:q.sub, level:q.level, chapter:q.chapter, date:dayKey(new Date())});
+  try { localStorage.setItem(KEY, JSON.stringify(data)); }
+  catch (e) { data.bank.pop(); alert('জায়গা শেষ। কিছু সেভ করা প্রশ্ন মুছো বা ব্যাকআপ নাও।'); }
+  drawBank();
+}
+
+function card(q, number) {
+  const d = el('div', undefined, 'res');
+  d.append(el('b', (number ? number + '. ' : '') + q.chapter + ' • ' + LEVEL[q.level][0]), el('div', q.text, 'qtext'));
+  const sol = el('details'); sol.append(el('summary', 'সমাধান দেখো'), el('div', q.answer, 'qtext')); d.append(sol);
+  return d;
+}
+function drawBank() {
+  const sub = $('bankSub').value, list = data.bank.filter(q => !sub || q.sub === sub).reverse();
+  $('bankCount').textContent = list.length ? list.length + 'টা প্রশ্ন' : 'এখনো কোনো প্রশ্ন সেভ করোনি।';
+  $('bankList').replaceChildren(...list.map(q => {
+    const d = card(q);
+    d.append(button('মুছো', () => { if (confirm('প্রশ্নটা মুছবে?')) toggleSave(q); }, 'ghost'));
+    return d;
+  }));
+}
+$('bankSub').onchange = drawBank;
+
+async function more() {
+  const p = data.practice;
+  if (busy || !p) return;
+  const n = p.count ? Math.min(5, p.count - p.qs.length) : 5;
+  if (n <= 0) return;
+  busy = true; status('প্রশ্ন বানানো হচ্ছে...');
+  const prompt = 'Write exactly ' + n + ' ORIGINAL ' + p.sub + ' problems in Bangla for a Bangladeshi engineering admission candidate. Do not copy problems from any book or past paper. ' +
+    'Stay inside the Bangladesh HSC syllabus for these chapters only: ' + p.chapters.join(', ') + '. Spread them across the chosen chapters. Difficulty is ' + LEVEL[p.level][1] +
+    '. Use ' + STYLE[p.sub][p.style][1] + '. Every problem needs complete data and a definite answer; solve it and check the numbers. Write maths in plain Unicode, never LaTeX or markdown. ' +
+    (p.qs.length ? 'Do not repeat these: ' + p.qs.slice(-20).map(q => q.text.slice(0, 80)).join(' | ') + '. ' : '') +
+    'Return a JSON array of objects with keys "chapter", "question", "answer" (short worked solution in Bangla).';
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
+      method:'POST', headers:{'Content-Type':'application/json', 'x-goog-api-key':getKey()},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}], generationConfig:{responseMimeType:'application/json'}})
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(res.status === 429 ? 'ফ্রি লিমিট শেষ, কিছুক্ষণ পরে চেষ্টা করো।' : (json.error && json.error.message) || 'Error ' + res.status);
+    let list = [];
+    try { list = JSON.parse(json.candidates[0].content.parts.map(x => x.text || '').join('')); } catch (e) {}
+    const good = (Array.isArray(list) ? list : []).filter(q => q && q.question && q.answer).slice(0, n);
+    if (!good.length) throw new Error('AI কোনো প্রশ্ন দেয়নি, আবার চাপো।');
+    if (data.practice !== p) { busy = false; return more(); }
+    p.qs.push(...good.map(q => ({text:String(q.question), answer:String(q.answer), chapter:String(q.chapter || p.chapters[0]), sub:p.sub, level:p.level, mark:null})));
+    save(); busy = false; draw();
+  } catch (e) {
+    busy = false; draw();
+    status('হলো না: ' + (e instanceof TypeError ? 'ইন্টারনেট চালু আছে কিনা দেখো।' : e.message));
+  }
+}
+const status = text => { const s = $('prStatus'); if (s) s.textContent = text; };
+
+function draw() {
+  const p = data.practice;
+  if (!p) return;
+  const right = p.qs.filter(q => q.mark === true).length, tried = p.qs.filter(q => q.mark !== null).length;
+  $('prTitle').textContent = SUB[p.sub] + ' • ' + right + '/' + tried + ' ঠিক';
+  const open = [...$('prBody').querySelectorAll('.res')].map(d => d.querySelector('details').open);
+  const items = p.qs.map((q, i) => {
+    const d = card(q, i + 1);
+    d.querySelector('details').open = !!open[i];
+    const mark = (label, v) => button(label, () => { q.mark = v; save(); draw(); }, q.mark === v ? 'on' : 'ghost');
+    d.append(mark('পেরেছি', true), mark('পারিনি', false), button(inBank(q) ? '💾 সেভ হয়েছে' : '💾 সেভ', () => { toggleSave(q); draw(); }, inBank(q) ? 'on' : 'ghost'));
+    return d;
+  });
+  const s = el('p', '', 'muted'); s.id = 'prStatus';
+  const nodes = [...items, s];
+  if (!p.count || p.qs.length < p.count) nodes.push(button(p.qs.length ? 'আরো প্রশ্ন' : 'আবার চেষ্টা', more));
+  else nodes.push(el('p', 'সব প্রশ্ন দেওয়া হয়েছে।'));
+  $('prBody').replaceChildren(...nodes);
+}
+
+function open() {
+  if (!data.practice) return alert('আগে অধ্যায় বেছে "শুরু করো" চাপো');
+  $('prac').style.display = 'flex'; document.body.style.overflow = 'hidden'; last = Date.now(); draw();
+}
+$('prClose').onclick = () => { $('prac').style.display = 'none'; document.body.style.overflow = data.run ? 'hidden' : ''; };
+$('prResume').onclick = open;
+$('prStart').onclick = () => {
+  if (busy) return alert('আগের প্রশ্ন বানানো হচ্ছে, একটু অপেক্ষা করো');
+  const chapters = [...$('prChapters').querySelectorAll('input:checked')].map(i => i.value);
+  if (!chapters.length) return alert('অন্তত একটা অধ্যায় বেছে নাও');
+  if (!getKey()) return alert('আগে "আমি" ট্যাবে AI key বসাও');
+  data.practice = {sub:$('prSub').value, level:$('prLevel').value, style:$('prStyle').value, count:+$('prCount').value, chapters, qs:[], seconds:0};
+  save(); $('prBody').replaceChildren(); open(); more();
+};
+$('full').insertAdjacentHTML('beforebegin', '<button id="prLock">🎯 প্র্যাকটিস</button>');
+$('prLock').onclick = () => {
+  if (data.practice) return open();
+  alert('টাইমার শুরুর আগে অনুশীলন ট্যাব থেকে অধ্যায় বেছে নাও');
+};
+
+setInterval(() => {
+  const now = Date.now(), p = data.practice;
+  if (p && $('prac').style.display === 'flex' && !document.hidden) {
+    p.seconds += (now - last) / 1000; save();
+    $('prTime').textContent = data.run ? $('clock').textContent : two(Math.floor(p.seconds / 60)) + ':' + two(Math.floor(p.seconds % 60));
+  }
+  last = now;
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) last = Date.now(); });
+chapterList(); drawBank(); show('focus');
+})();
+</script>
 </body>
+
 
 
 
