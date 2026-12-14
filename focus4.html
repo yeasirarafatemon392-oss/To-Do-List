@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BUET Focus</title>
+<title>BUET ফোকাস</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,sans-serif;color:#fff;min-height:100vh;padding:16px;background:#0f172a}
@@ -51,7 +51,7 @@ body{background:#160c09;color:var(--cream)}
 #bg{background:var(--photo) center/cover,radial-gradient(ellipse at 50% 0,#6b1a28,transparent 60%),linear-gradient(#2a1410,#120906)}
 #bg::after{background:linear-gradient(#1a0b08b3,#120705e6)}
 header{text-align:center;margin-bottom:16px;padding:56px 16px 28px;border:1px solid #d4af6a66;border-radius:18px;background:linear-gradient(#2a0d1033,#1a0806ee),var(--photo) center/cover,radial-gradient(ellipse at 50% 20%,#8a2433,#3b0d14 55%,#1c0b08);box-shadow:0 16px 40px #000a}
-header span{font-size:.7rem;letter-spacing:4px;color:var(--gold)}
+header span{font-size:.9rem;letter-spacing:0;color:var(--gold)}
 h1,h2,#now,#clock,#ring #clock{font-family:Georgia,'Times New Roman',serif}
 header h1{font-size:2.5rem;font-weight:400;margin:8px 0;letter-spacing:1px}
 header p{font-style:italic;opacity:.8;font-family:Georgia,serif}
@@ -77,7 +77,7 @@ button.ghost{background:transparent}
 <body>
 <div id="bg"></div>
 <main>
-<header><span>STUDY WITH PURPOSE</span><h1>BUET Focus</h1><p>Discipline today. BUET tomorrow.</p></header>
+<header><span>লক্ষ্য নিয়ে পড়ো</span><h1>BUET ফোকাস</h1><p>আজ শৃঙ্খলা, কাল BUET।</p></header>
 <section class="hero">
   <p id="hello"></p>
   <div id="now"></div>
@@ -87,56 +87,56 @@ button.ghost{background:transparent}
 </section>
 
 <section>
-  <h2>Focus Timer</h2>
-  <div class="chips"><button type="button" data-m="25">25 min</button><button type="button" data-m="45">45 min</button><button type="button" data-m="60">60 min</button></div>
+  <h2>ফোকাস টাইমার</h2>
+  <div class="chips"><button type="button" data-m="25">২৫ মিনিট</button><button type="button" data-m="45">৪৫ মিনিট</button><button type="button" data-m="60">৬০ মিনিট</button></div>
   <div class="row">
-    <input id="mins" type="number" min="1" max="240" value="25" aria-label="Minute">
+    <input id="mins" type="number" min="1" max="240" value="25" aria-label="মিনিট">
     <select id="goalPick" aria-label="Goal"></select>
   </div>
-  <div class="row"><select id="taskPick" aria-label="Task"></select><button id="start">Start</button></div>
+  <div class="row"><select id="taskPick" aria-label="Task"></select><button id="start">শুরু</button></div>
 </section>
 
 <section>
-  <h2>To-Do List</h2>
-  <form id="taskForm" class="row"><input id="taskText" placeholder="Ki porba?" required><button>Add</button></form>
+  <h2>আজকের কাজ</h2>
+  <form id="taskForm" class="row"><input id="taskText" placeholder="কী পড়বে?" required><button>যোগ</button></form>
   <ul id="tasks"></ul>
 </section>
 
 <section>
-  <h2>Future Goal</h2>
+  <h2>ভবিষ্যৎ লক্ষ্য</h2>
   <form id="goalForm">
-    <div class="row"><input id="gName" placeholder="Jemon: BUET e chance" required></div>
+    <div class="row"><input id="gName" placeholder="যেমন: BUET-এ চান্স" required></div>
     <div class="row">
       <input id="gDate" type="date" required aria-label="Deadline">
-      <input id="gHours" type="number" min="1" placeholder="Mot ghonta" required>
-      <button>Add</button>
+      <input id="gHours" type="number" min="1" placeholder="মোট ঘণ্টা" required>
+      <button>যোগ</button>
     </div>
   </form>
   <div id="goals"></div>
 </section>
 
 <section>
-  <h2>Progress Map</h2>
+  <h2>অগ্রগতির মানচিত্র</h2>
   <div id="map"></div>
   <p id="stats"></p>
   <div id="week"></div>
 </section>
 
 <section>
-  <h2>BUET Background</h2>
+  <h2>BUET ব্যাকগ্রাউন্ড</h2>
   <input id="bgFile" type="file" accept="image/*">
-  <small>Gallery theke BUET campus er ekta chobi select koro.</small>
+  <small>গ্যালারি থেকে BUET ক্যাম্পাসের একটা ছবি বেছে নাও।</small>
 </section>
 </main>
 
 <div id="lock">
-  <h2>🔒 Focus Mode</h2>
+  <h2>🔒 ফোকাস মোড</h2>
   <p id="lockTask"></p>
   <div id="ring"><div><span id="clock">00:00</span></div></div>
   <p id="quote"></p>
   <p id="warn"></p>
-  <button id="full" class="ghost">Full screen</button>
-  <button id="quit" class="ghost">Give up</button>
+  <button id="full" class="ghost">ফুল স্ক্রিন</button>
+  <button id="quit" class="ghost">হাল ছাড়ি</button>
 </div>
 
 <script>
@@ -171,15 +171,15 @@ function render() {
     const days = Math.round((new Date(g.date + 'T00:00') - new Date(dayKey(new Date()) + 'T00:00')) / 86400000);
     const bar = el('div', undefined, 'bar'), fill = el('i');
     fill.style.width = pct + '%'; bar.append(fill);
-    const x = el('button', 'Delete', 'ghost');
-    x.onclick = () => { if (confirm('Goal delete korbe?')) { data.goals = data.goals.filter(a => a !== g); save(); render(); } };
+    const x = el('button', 'মুছো', 'ghost');
+    x.onclick = () => { if (confirm('লক্ষ্যটা মুছবে?')) { data.goals = data.goals.filter(a => a !== g); save(); render(); } };
     box.append(el('b', g.name), bar,
-      el('small', (g.mins/60).toFixed(1) + ' / ' + g.hours + ' ghonta • ' + (days >= 0 ? days + ' din baki' : 'deadline shesh') + ' '), x);
+      el('small', (g.mins/60).toFixed(1) + ' / ' + g.hours + ' ঘণ্টা • ' + (days >= 0 ? days + ' দিন বাকি' : 'সময় শেষ') + ' '), x);
     return box;
   }));
 
-  options($('taskPick'), 'Task select koro', data.tasks.filter(t => !t.done), t => t.text);
-  options($('goalPick'), 'Goal select koro', data.goals, g => g.name);
+  options($('taskPick'), 'কাজ বেছে নাও', data.tasks.filter(t => !t.done), t => t.text);
+  options($('goalPick'), 'লক্ষ্য বেছে নাও', data.goals, g => g.name);
   drawMap();
 }
 
@@ -193,19 +193,19 @@ function drawMap() {
   svg += '<polyline fill="none" stroke="#d4af6a" stroke-width="6" points="' + pts.slice(0, at+1).join(' ') + '"/>';
   pts.forEach(([x,y], i) => {
     svg += '<circle cx="'+x+'" cy="'+y+'" r="17" fill="'+(i <= at ? '#d4af6a' : '#4a231c')+'"/>';
-    svg += '<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="#fff" font-size="13">'+(i === at ? '🧑‍🎓' : i === 10 ? '🏛️' : i*step+'h')+'</text>';
+    svg += '<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="#fff" font-size="13">'+(i === at ? '🧑‍🎓' : i === 10 ? '🏛️' : i*step+'ঘ')+'</text>';
   });
   $('map').innerHTML = svg + '</svg>';
 
   const done = data.tasks.filter(t => t.done).length;
-  $('stats').textContent = 'Mot focus: ' + hours.toFixed(1) + ' ghonta • Task: ' + done + '/' + data.tasks.length + ' • Baire jawa: ' + data.left + ' bar';
+  $('stats').textContent = 'মোট ফোকাস: ' + hours.toFixed(1) + ' ঘণ্টা • কাজ: ' + done + '/' + data.tasks.length + ' • বাইরে যাওয়া: ' + data.left + ' বার';
 
   const week = Array.from({length:7}, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
   const max = Math.max(60, ...week.map(d => data.days[dayKey(d)] || 0));
   $('week').replaceChildren(...week.map(d => {
     const m = data.days[dayKey(d)] || 0, col = el('div'), b = el('i');
     b.style.height = (m / max * 70) + '%';
-    col.append(el('span', Math.round(m) + 'm'), b, el('span', d.toLocaleDateString('en', {weekday:'short'})));
+    col.append(el('span', Math.round(m) + 'মি'), b, el('span', d.toLocaleDateString('bn-BD', {weekday:'short'})));
     return col;
   }));
 }
@@ -235,14 +235,14 @@ function goFull() {
 function showLock() {
   $('lock').style.display = 'flex';
   document.body.style.overflow = 'hidden';
-  $('lockTask').textContent = data.run.task || 'Poray mon dao!';
+  $('lockTask').textContent = data.run.task || 'পড়ায় মন দাও!';
   $('warn').textContent = '';
   paint(); stayAwake();
 }
 function hideLock() {
   $('lock').style.display = 'none';
   document.body.style.overflow = '';
-  document.title = 'BUET Focus';
+  document.title = 'BUET ফোকাস';
   if (wake) { wake.release().catch(() => {}); wake = null; }
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
@@ -250,7 +250,7 @@ function paint() {
   const s = Math.ceil(data.run.remain / 1000);
   const t = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
   $('clock').textContent = t;
-  document.title = t + ' Focus';
+  document.title = t + ' ফোকাস';
 }
 function finish(completed) {
   const run = data.run;
@@ -264,7 +264,7 @@ function finish(completed) {
   if (completed) {
     beep();
     if (navigator.vibrate) navigator.vibrate([300,150,300]);
-    if (!$('pomo').checked) setTimeout(() => alert('Shabash! Session complete. 5 minute break nao.'), 300);
+    if (!$('pomo').checked) setTimeout(() => alert('শাবাশ! সেশন শেষ। ৫ মিনিট বিরতি নাও।'), 300);
   }
 }
 function beep() {
@@ -276,7 +276,7 @@ function beep() {
 
 $('start').onclick = () => {
   const m = Math.min(240, Math.floor(+$('mins').value));
-  if (!(m >= 1)) return alert('Koto minute porba seta dao');
+  if (!(m >= 1)) return alert('কত মিনিট পড়বে সেটা দাও');
   try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
   const task = $('taskPick').value ? $('taskPick').selectedOptions[0].text : '';
   data.run = {total:m*60000, remain:m*60000, task, goal:$('goalPick').value};
@@ -284,7 +284,7 @@ $('start').onclick = () => {
 };
 $('full').onclick = goFull;
 $('quit').onclick = () => {
-  if (prompt('Sotti chere dibe? Likho: ami haar manlam') === 'ami haar manlam') finish(false);
+  if (prompt('সত্যি ছেড়ে দেবে? লেখো: হার মানলাম') === 'হার মানলাম') finish(false);
 };
 
 setInterval(() => {
@@ -301,7 +301,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { data.left++; save(); }
   else {
     last = Date.now(); stayAwake();
-    $('warn').textContent = '⚠️ Tumi baire giyechile! Oi somoy timer cholenai.';
+    $('warn').textContent = '⚠️ তুমি বাইরে গিয়েছিলে! ওই সময় টাইমার চলেনি।';
     drawMap();
   }
 });
@@ -319,7 +319,7 @@ $('bgFile').onchange = e => {
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     const url = c.toDataURL('image/jpeg', 0.7);
     setBg(url);
-    try { localStorage.setItem(KEY + 'Bg', url); } catch (err) { alert('Chobi save hoyni, choto chobi dao'); }
+    try { localStorage.setItem(KEY + 'Bg', url); } catch (err) { alert('ছবি সেভ হয়নি, ছোট ছবি দাও'); }
     URL.revokeObjectURL(img.src);
   };
   img.src = URL.createObjectURL(file);
@@ -332,7 +332,7 @@ if (data.run) showLock();
 
 <script>
 /* ---------- Dynamic extras ---------- */
-const quotes = ['Ajker porai kalker BUET.','Ekta chapter, ek dhap kache.','Phone pore, swopno age.','Kothin lagche mane tumi shikhcho.','Aro ektu! Tumi parbe.'];
+const quotes = ['আজকের পড়াই কালকের BUET।','একটা অধ্যায়, এক ধাপ কাছে।','ফোন পরে, স্বপ্ন আগে।','কঠিন লাগছে মানে তুমি শিখছ।','আরো একটু! তুমি পারবে।'];
 document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { $('mins').value = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b)); });
 
 function streak() {
@@ -345,14 +345,14 @@ function streak() {
 }
 function live() {
   const now = new Date(), h = now.getHours();
-  $('hello').textContent = h < 5 ? '🌙 Onek raat, ebar ghumao' : h < 12 ? '🌅 Shuvo sokal!' : h < 17 ? '☀️ Shuvo dupur!' : '🌆 Shuvo sondha!';
+  $('hello').textContent = h < 5 ? '🌙 অনেক রাত, এবার ঘুমাও' : h < 12 ? '🌅 শুভ সকাল!' : h < 17 ? '☀️ শুভ দুপুর!' : '🌆 শুভ সন্ধ্যা!';
   $('now').textContent = now.toLocaleTimeString('en-US');
   const g = data.goals.map(x => ({name:x.name, end:new Date(x.date + 'T00:00')})).filter(x => x.end > now).sort((a,b) => a.end - b.end)[0];
   if (g) {
     const s = Math.floor((g.end - now) / 1000);
-    $('count').textContent = '⏳ ' + g.name + ': ' + Math.floor(s/86400) + ' din ' + Math.floor(s%86400/3600) + ' ghonta ' + Math.floor(s%3600/60) + ' min ' + (s%60) + ' sec';
-  } else $('count').textContent = '🚀 Niche ekta goal set koro';
-  $('level').textContent = '⭐ Level ' + (Math.floor(data.total/120) + 1) + '  •  🔥 ' + streak() + ' din streak';
+    $('count').textContent = '⏳ ' + g.name + ': ' + Math.floor(s/86400) + ' দিন ' + Math.floor(s%86400/3600) + ' ঘণ্টা ' + Math.floor(s%3600/60) + ' মিনিট ' + (s%60) + ' সেকেন্ড';
+  } else $('count').textContent = '🚀 অগ্রগতি ট্যাবে একটা লক্ষ্য ঠিক করো';
+  $('level').textContent = '⭐ লেভেল ' + (Math.floor(data.total/120) + 1) + '  •  🔥 ' + streak() + ' দিনের স্ট্রিক';
   $('xp').style.width = (data.total % 120) / 1.2 + '%';
 }
 function confetti() {
@@ -394,20 +394,20 @@ label.check input{width:20px;height:20px;flex:none}
 </style>
 
 <div id="check" class="sheet">
-  <h2>Shuru korar age</h2>
+  <h2>শুরু করার আগে</h2>
   <div>
-    <label class="check"><input type="checkbox">Do Not Disturb on</label>
-    <label class="check"><input type="checkbox">Focus mode / Airplane mode on</label>
-    <label class="check"><input type="checkbox">Phone charge ache, pani pashe</label>
+    <label class="check"><input type="checkbox">Do Not Disturb চালু</label>
+    <label class="check"><input type="checkbox">Focus mode বা Airplane mode চালু</label>
+    <label class="check"><input type="checkbox">ফোনে চার্জ আছে, পানি পাশে</label>
   </div>
-  <button id="go">Shuru kori</button>
-  <button id="cancel" class="ghost">Pore</button>
+  <button id="go">শুরু করি</button>
+  <button id="cancel" class="ghost">পরে</button>
 </div>
 <div id="brk" class="sheet">
-  <h2>Break nao</h2>
+  <h2>বিরতি নাও</h2>
   <div id="breakClock">05:00</div>
-  <p>Utho, pani khao, chokh ke bishram dao.</p>
-  <button id="stopPomo" class="ghost">Pomodoro bondho koro</button>
+  <p>ওঠো, পানি খাও, চোখকে বিশ্রাম দাও।</p>
+  <button id="stopPomo" class="ghost">পমোডোরো বন্ধ করো</button>
 </div>
 <nav></nav>
 
@@ -436,24 +436,24 @@ function panel(tab, title, html) {
   s.dataset.tab = tab; s.innerHTML = '<h2>' + title + '</h2>' + html; main.append(s);
 }
 // existing sections -> tabs
-const where = {'Focus Timer':'focus','To-Do List':'focus','Future Goal':'progress','Progress Map':'progress','BUET Background':'me'};
+const where = {'ফোকাস টাইমার':'focus','আজকের কাজ':'focus','ভবিষ্যৎ লক্ষ্য':'progress','অগ্রগতির মানচিত্র':'progress','BUET ব্যাকগ্রাউন্ড':'me'};
 main.querySelectorAll('section').forEach(s => s.dataset.tab = where[s.querySelector('h2')?.textContent] || 'focus');
 
 document.querySelector('#start').closest('section').insertAdjacentHTML('beforeend',
-  '<label class="check"><input type="checkbox" id="pomo">Pomodoro: 25 min pora, 5 min break, auto</label>' +
-  '<select id="sound" aria-label="Sound"><option value="">Sound off</option><option value="rain">Brishti</option><option value="soft">Halka noise</option></select>');
+  '<label class="check"><input type="checkbox" id="pomo">পমোডোরো: ২৫ মিনিট পড়া, ৫ মিনিট বিরতি</label>' +
+  '<select id="sound" aria-label="Sound"><option value="">সাউন্ড বন্ধ</option><option value="rain">বৃষ্টি</option><option value="soft">হালকা আওয়াজ</option></select>');
 
-panel('syllabus', 'Aj Revision', '<ul id="revise"></ul>');
-panel('syllabus', 'Syllabus Tracker', '<p id="sylTotal"></p><div id="syl"></div><form id="chForm" class="row"><select id="chSub"></select><input id="chName" placeholder="Notun chapter" required><button>Add</button></form><p class="muted">Nijer boi er sathe miliye nao. Dorkar hole chapter add ba delete koro.</p>');
-panel('practice', 'Mock Test Record', '<form id="testForm"><div class="row"><input id="tName" placeholder="Test er nam" required></div><div class="row"><input id="tGot" type="number" step="any" placeholder="Pelam" required><input id="tOf" type="number" step="any" min="1" placeholder="Mot" required><button>Add</button></div></form><div id="tGraph"></div><ul id="tList"></ul>');
-panel('practice', 'Bhuler Khata', '<form id="mForm" class="row"><input id="mText" placeholder="Ki bhul holo?" required><button>Add</button></form><ul id="mList"></ul>');
-panel('practice', 'Formula Card', '<div id="card" role="button" tabindex="0"></div><div class="row"><button id="next" type="button">Porer card</button><button id="delCard" type="button" class="ghost">Delete</button></div><form id="cForm"><div class="row"><input id="cQ" placeholder="Proshno / sutrer nam" required></div><div class="row"><input id="cA" placeholder="Uttor / sutro" required><button>Add</button></div></form>');
-panel('progress', 'Badge', '<div id="badges"></div>');
-panel('me', 'Future Me ke Chithi', '<div id="letter"></div>');
-panel('me', 'Backup', '<div class="row"><button id="export" type="button">Backup nao</button></div><p class="muted">Backup file theke data firiye ante nicher file select koro.</p><input id="import" type="file" accept=".json,application/json">');
+panel('syllabus', 'আজকের রিভিশন', '<ul id="revise"></ul>');
+panel('syllabus', 'সিলেবাস ট্র্যাকার', '<p id="sylTotal"></p><div id="syl"></div><form id="chForm" class="row"><select id="chSub"></select><input id="chName" placeholder="নতুন অধ্যায়" required><button>যোগ</button></form><p class="muted">নিজের বইয়ের সাথে মিলিয়ে নাও। দরকার হলে অধ্যায় যোগ করো বা মুছো।</p>');
+panel('practice', 'মক টেস্ট রেকর্ড', '<form id="testForm"><div class="row"><input id="tName" placeholder="পরীক্ষার নাম" required></div><div class="row"><input id="tGot" type="number" step="any" placeholder="পেলাম" required><input id="tOf" type="number" step="any" min="1" placeholder="মোট" required><button>যোগ</button></div></form><div id="tGraph"></div><ul id="tList"></ul>');
+panel('practice', 'ভুলের খাতা', '<form id="mForm" class="row"><input id="mText" placeholder="কী ভুল হলো?" required><button>যোগ</button></form><ul id="mList"></ul>');
+panel('practice', 'সূত্র কার্ড', '<div id="card" role="button" tabindex="0"></div><div class="row"><button id="next" type="button">পরের কার্ড</button><button id="delCard" type="button" class="ghost">মুছো</button></div><form id="cForm"><div class="row"><input id="cQ" placeholder="প্রশ্ন / সূত্রের নাম" required></div><div class="row"><input id="cA" placeholder="উত্তর / সূত্র" required><button>যোগ</button></div></form>');
+panel('progress', 'ব্যাজ', '<div id="badges"></div>');
+panel('me', 'ভবিষ্যতের আমাকে চিঠি', '<div id="letter"></div>');
+panel('me', 'ব্যাকআপ', '<div class="row"><button id="export" type="button">ব্যাকআপ নাও</button></div><p class="muted">ব্যাকআপ থেকে ডেটা ফিরিয়ে আনতে নিচে ফাইল বেছে নাও।</p><input id="import" type="file" accept=".json,application/json">');
 
 /* tabs */
-const tabs = {focus:'Focus', syllabus:'Syllabus', practice:'Practice', progress:'Progress', me:'Ami'};
+const tabs = {focus:'ফোকাস', syllabus:'সিলেবাস', practice:'অনুশীলন', progress:'অগ্রগতি', me:'আমি'};
 function show(tab) {
   main.querySelectorAll('section').forEach(s => s.classList.toggle('off', !s.classList.contains('hero') && s.dataset.tab !== tab));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
@@ -466,19 +466,21 @@ for (const [k, v] of Object.entries(tabs)) {
 function row(text, onDelete, extra) {
   const li = el('li'); li.append(el('span', text));
   if (extra) li.append(extra);
-  const x = el('button', '✕', 'ghost'); x.onclick = () => { if (confirm('Delete korbe?')) onDelete(); };
+  const x = el('button', '✕', 'ghost'); x.onclick = () => { if (confirm('মুছবে?')) onDelete(); };
   li.append(x); return li;
 }
 const remove = (key, item) => { data[key] = data[key].filter(a => a !== item); save(); extras(); };
 
 /* syllabus + revision (1, 7, 30 days) */
 const gaps = [1, 7, 30];
+const subNames = {'Physics 1st':'পদার্থ ১ম পত্র','Physics 2nd':'পদার্থ ২য় পত্র','Chemistry 1st':'রসায়ন ১ম পত্র','Chemistry 2nd':'রসায়ন ২য় পত্র','Math 1st':'উচ্চতর গণিত ১ম পত্র','Math 2nd':'উচ্চতর গণিত ২য় পত্র'};
+function bnSub(k) { return subNames[k] || k; }
 const openSubs = new Set();
 const dueDate = c => { const d = new Date(c.done + 'T00:00'); d.setDate(d.getDate() + gaps[c.stage]); return dayKey(d); };
 function drawSyllabus() {
   const subs = [...new Set([...Object.keys(syllabus), ...data.chapters.map(c => c.sub)])];
   const pct = list => list.length ? Math.round(list.filter(c => c.done).length / list.length * 100) : 0;
-  $('sylTotal').textContent = 'Mot shesh: ' + pct(data.chapters) + '%';
+  $('sylTotal').textContent = 'মোট শেষ: ' + pct(data.chapters) + '%';
   $('syl').replaceChildren(...subs.map(sub => {
     const list = data.chapters.filter(c => c.sub === sub);
     const d = el('details'), ul = el('ul'), bar = el('div', undefined, 'bar'), fill = el('i');
@@ -490,19 +492,19 @@ function drawSyllabus() {
       box.onchange = () => { c.done = box.checked ? dayKey(new Date()) : null; c.stage = 0; save(); extras(); if (box.checked) confetti(); };
       const li = row(c.name, () => remove('chapters', c)); li.prepend(box); ul.append(li);
     });
-    d.append(el('summary', sub + ' (' + pct(list) + '%)'), bar, ul);
+    d.append(el('summary', bnSub(sub) + ' (' + pct(list) + '%)'), bar, ul);
     return d;
   }));
   const today = dayKey(new Date());
   const due = data.chapters.filter(c => c.done && c.stage < gaps.length && dueDate(c) <= today);
   $('revise').replaceChildren(...due.map(c => {
-    const li = el('li'), b = el('button', 'Porechi');
+    const li = el('li'), b = el('button', 'পড়েছি');
     b.onclick = () => { c.stage++; c.done = dayKey(new Date()); save(); extras(); };
-    li.append(el('span', c.sub + ': ' + c.name), b); return li;
+    li.append(el('span', bnSub(c.sub) + ': ' + c.name), b); return li;
   }));
-  if (!due.length) $('revise').append(el('li', 'Aj kono revision baki nei.'));
+  if (!due.length) $('revise').append(el('li', 'আজ কোনো রিভিশন বাকি নেই।'));
 }
-const oldSub = () => $('chSub').replaceChildren(...Object.keys(syllabus).map(s => new Option(s, s)));
+const oldSub = () => $('chSub').replaceChildren(...Object.keys(syllabus).map(s => new Option(bnSub(s), s)));
 oldSub();
 $('chForm').onsubmit = e => {
   e.preventDefault();
@@ -520,7 +522,7 @@ function drawTests() {
 }
 $('testForm').onsubmit = e => {
   e.preventDefault();
-  if (+$('tGot').value > +$('tOf').value) return alert('Pawa number mot number er cheye beshi');
+  if (+$('tGot').value > +$('tOf').value) return alert('পাওয়া নম্বর মোট নম্বরের চেয়ে বেশি');
   data.tests.push({name:$('tName').value.trim(), got:+$('tGot').value, of:+$('tOf').value, date:dayKey(new Date())});
   e.target.reset(); save(); extras();
 };
@@ -539,11 +541,11 @@ $('mForm').onsubmit = e => {
 let at = 0, flipped = false;
 function drawCard() {
   const c = data.cards[at % data.cards.length || 0];
-  $('card').textContent = c ? (flipped ? c.a : c.q) : 'Niche prothom card add koro';
+  $('card').textContent = c ? (flipped ? c.a : c.q) : 'নিচে প্রথম কার্ড যোগ করো';
 }
 $('card').onclick = () => { flipped = !flipped; drawCard(); };
 $('next').onclick = () => { at = data.cards.length ? (at + 1) % data.cards.length : 0; flipped = false; drawCard(); };
-$('delCard').onclick = () => { if (data.cards.length && confirm('Card delete korbe?')) { data.cards.splice(at, 1); at = 0; flipped = false; save(); extras(); } };
+$('delCard').onclick = () => { if (data.cards.length && confirm('কার্ডটা মুছবে?')) { data.cards.splice(at, 1); at = 0; flipped = false; save(); extras(); } };
 $('cForm').onsubmit = e => {
   e.preventDefault();
   data.cards.push({q:$('cQ').value.trim(), a:$('cA').value.trim()});
@@ -553,9 +555,9 @@ $('cForm').onsubmit = e => {
 /* badges */
 function drawBadges() {
   const done = data.chapters.filter(c => c.done).length;
-  const list = [['🌱 Prothom session', data.total >= 1], ['🔥 7 din streak', streak() >= 7], ['⏱️ 10 ghonta', data.total >= 600],
-    ['🏅 50 ghonta', data.total >= 3000], ['📘 10 chapter', done >= 10], ['📝 5 mock test', data.tests.length >= 5],
-    ['👑 Full syllabus', done > 0 && done === data.chapters.length]];
+  const list = [['🌱 প্রথম সেশন', data.total >= 1], ['🔥 ৭ দিনের স্ট্রিক', streak() >= 7], ['⏱️ ১০ ঘণ্টা', data.total >= 600],
+    ['🏅 ৫০ ঘণ্টা', data.total >= 3000], ['📘 ১০ অধ্যায়', done >= 10], ['📝 ৫টা মক টেস্ট', data.tests.length >= 5],
+    ['👑 পুরো সিলেবাস', done > 0 && done === data.chapters.length]];
   $('badges').replaceChildren(...list.map(([n, ok]) => el('span', n, ok ? 'badge' : 'badge no')));
 }
 
@@ -564,19 +566,19 @@ function drawLetter() {
   const box = $('letter'), l = data.letter;
   box.replaceChildren();
   if (!l) {
-    const t = el('textarea'), d = el('input'), b = el('button', 'Sil koro');
-    t.placeholder = 'Priyo ami, ...'; d.type = 'date'; d.setAttribute('aria-label', 'Kobe khulbe');
+    const t = el('textarea'), d = el('input'), b = el('button', 'সিল করো');
+    t.placeholder = 'প্রিয় আমি, ...'; d.type = 'date'; d.setAttribute('aria-label', 'কবে খুলবে');
     b.onclick = () => {
-      if (!t.value.trim() || d.value <= dayKey(new Date())) return alert('Chithi likho ar samner ekta tarikh dao');
+      if (!t.value.trim() || d.value <= dayKey(new Date())) return alert('চিঠি লেখো আর সামনের একটা তারিখ দাও');
       data.letter = {text:t.value, open:d.value}; save(); drawLetter();
     };
-    box.append(t, el('p', 'Kobe khulbe:'), d, el('p', ''), b);
+    box.append(t, el('p', 'কবে খুলবে:'), d, el('p', ''), b);
     return;
   }
   const open = dayKey(new Date()) >= l.open;
-  const p = el('p', open ? l.text : '🔒 Chithi khulbe ' + l.open + ' tarikhe.'); p.style.whiteSpace = 'pre-wrap';
-  const x = el('button', 'Delete chithi', 'ghost');
-  x.onclick = () => { if (confirm('Chithi muche felbe?')) { delete data.letter; save(); drawLetter(); } };
+  const p = el('p', open ? l.text : '🔒 চিঠি খুলবে ' + l.open + ' তারিখে।'); p.style.whiteSpace = 'pre-wrap';
+  const x = el('button', 'চিঠি মুছো', 'ghost');
+  x.onclick = () => { if (confirm('চিঠি মুছে ফেলবে?')) { delete data.letter; save(); drawLetter(); } };
   box.append(p, x);
 }
 
@@ -591,10 +593,10 @@ $('import').onchange = async e => {
   try {
     const d = JSON.parse(await e.target.files[0].text());
     if (!Array.isArray(d.tasks) || !Array.isArray(d.goals) || typeof d.total !== 'number') throw 0;
-    if (!confirm('Ekhonkar data muche backup er data boshbe. Thik ache?')) return;
+    if (!confirm('এখনকার ডেটা মুছে ব্যাকআপের ডেটা বসবে। ঠিক আছে?')) return;
     d.run = null;
     localStorage.setItem(KEY, JSON.stringify(d)); location.reload();
-  } catch (err) { alert('Eta thik backup file na'); }
+  } catch (err) { alert('এটা সঠিক ব্যাকআপ ফাইল না'); }
   e.target.value = '';
 };
 
@@ -628,7 +630,7 @@ $('start').onclick = () => {
 };
 $('cancel').onclick = () => $('check').style.display = 'none';
 $('go').onclick = () => {
-  if ([...$('check').querySelectorAll('input')].some(i => !i.checked)) return alert('Age tinta-tei tick dao');
+  if ([...$('check').querySelectorAll('input')].some(i => !i.checked)) return alert('আগে তিনটাতেই টিক দাও');
   $('check').style.display = 'none'; begin();
 };
 $('pomo').onchange = () => { if ($('pomo').checked) $('mins').value = 25; };
