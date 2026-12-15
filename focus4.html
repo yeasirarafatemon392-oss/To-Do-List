@@ -1196,7 +1196,154 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) last
 chapterList(); drawBank(); show('focus');
 })();
 </script>
+<style>
+#mx{display:none;position:fixed;inset:0;z-index:14;background:#160c09;flex-direction:column}
+#mxBody{flex:1;overflow:auto;padding:12px;max-width:640px;width:100%;margin:auto}
+#mxBody img,.mthumb{max-width:100%;border-radius:10px;background:#fff}
+.mthumb{max-height:220px;display:block;margin:6px 0}
+.mitem{border-bottom:1px solid #d4af6a33;padding:10px 0}
+#mxClock{font:2rem Georgia,serif;text-align:center}
+.mstat{opacity:.75;font-size:.85rem}
+</style>
+<div id="mx">
+  <div class="rbar"><button id="mxClose" class="ghost">✕</button><span id="mxTitle"></span></div>
+  <div id="mxBody"></div>
+</div>
+
+<script>
+/* ========== Mistake photo folder + exam from own mistakes ========== */
+(() => {
+const SUBS = {Physics:'পদার্থবিজ্ঞান', Chemistry:'রসায়ন', Math:'উচ্চতর গণিত'};
+const subOptions = Object.entries(SUBS).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('');
+const button = (t, fn, cls) => { const b = el('button', t, cls); b.type = 'button'; b.onclick = fn; return b; };
+
+/* photos live in this phone's IndexedDB, not in GitHub */
+function mdb(mode, fn) {
+  return new Promise((ok, fail) => {
+    const open = indexedDB.open('buetFocusMistakes', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('items', {keyPath:'id'});
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('items', mode), req = fn(tx.objectStore('items'));
+      tx.oncomplete = () => { open.result.close(); ok(req.result); };
+      tx.onerror = () => fail(tx.error);
+    };
+  });
+}
+const all = () => mdb('readonly', s => s.getAll()).catch(() => []);
+const put = e => mdb('readwrite', s => s.put(e));
+
+/* shrink photo so many fit on the phone */
+function shrink(file) {
+  return new Promise((ok, fail) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : fail(new Error('blob')), 'image/jpeg', .8);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('img')); };
+    img.src = url;
+  });
+}
+
+panel('practice', '📸 ভুলের ফোল্ডার',
+  '<form id="mfForm"><div class="row"><select id="mfSub" aria-label="বিষয়">' + subOptions + '</select><input id="mfChap" placeholder="অধ্যায় (যেমন: ভেক্টর)"></div>' +
+  '<textarea id="mfNote" placeholder="সঠিক সমাধান বা কী ভুল করেছিলে (পরীক্ষায় এটা দেখাবে)"></textarea>' +
+  '<input id="mfFile" type="file" accept="image/*" multiple required><div class="row" style="margin-top:8px"><button>ফোল্ডারে রাখো</button></div></form>' +
+  '<p id="mfStatus" class="muted"></p><div class="row"><select id="mfFilter" aria-label="ফোল্ডার"><option value="">সব ফোল্ডার</option>' + subOptions + '</select></div><div id="mfList"></div>');
+panel('practice', '🔁 ভুল থেকে পরীক্ষা',
+  '<p>ফোল্ডারের ছবিগুলো থেকেই পরীক্ষা হবে। যেগুলো বেশি ভুল করেছ সেগুলো আগে আসবে।</p>' +
+  '<div class="row"><select id="mxSub" aria-label="বিষয়"><option value="">সব বিষয়</option>' + subOptions + '</select>' +
+  '<select id="mxCount" aria-label="সংখ্যা"><option value="5">৫টা</option><option value="10">১০টা</option><option value="20">২০টা</option><option value="0">সবগুলো</option></select></div>' +
+  '<label class="check"><input type="checkbox" id="mxAgain">শেখা হয়ে যাওয়াগুলোও আবার দাও</label><button id="mxStart">পরীক্ষা শুরু</button>');
+
+let urls = [];
+async function drawList() {
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  const f = $('mfFilter').value, items = (await all()).filter(i => !f || i.sub === f).sort((a, b) => b.id - a.id);
+  const groups = {};
+  items.forEach(i => (groups[i.sub + '|' + (i.chapter || 'অন্যান্য')] = groups[i.sub + '|' + (i.chapter || 'অন্যান্য')] || []).push(i));
+  const open = new Set([...$('mfList').querySelectorAll('details[open]')].map(d => d.dataset.k));
+  $('mfList').replaceChildren(...Object.entries(groups).map(([k, list]) => {
+    const [sub, chap] = k.split('|'), d = el('details');
+    d.dataset.k = k; d.open = open.has(k);
+    d.append(el('summary', SUBS[sub] + ' • ' + chap + ' (' + list.length + ')'));
+    list.forEach(i => {
+      const box = el('div', undefined, 'mitem'), img = el('img', undefined, 'mthumb'), u = URL.createObjectURL(i.blob);
+      urls.push(u); img.src = u; img.alt = 'ভুলের ছবি';
+      const note = el('textarea'); note.value = i.note || ''; note.placeholder = 'নোট / সঠিক সমাধান';
+      note.onchange = () => { i.note = note.value; put(i); };
+      const st = el('div', (i.mastered ? '✅ শেখা হয়েছে' : '❗ আবার দেখতে হবে') + ' • ঠিক ' + (i.right || 0) + ', ভুল ' + (i.wrong || 0), 'mstat');
+      box.append(img, note, st, button('মুছো', async () => { if (confirm('ছবিটা মুছবে?')) { await mdb('readwrite', s => s.delete(i.id)); drawList(); } }, 'ghost'));
+      d.append(box);
+    });
+    return d;
+  }));
+  if (!items.length) $('mfList').append(el('p', 'ফোল্ডার ফাঁকা। ভুল হওয়া প্রশ্নের ছবি তুলে রাখো।', 'muted'));
+}
+$('mfFilter').onchange = drawList;
+
+$('mfForm').onsubmit = async e => {
+  e.preventDefault();
+  const files = [...$('mfFile').files];
+  let n = 0;
+  for (const file of files) {
+    try {
+      const blob = await shrink(file);
+      await put({id:Date.now() + n++, sub:$('mfSub').value, chapter:$('mfChap').value.trim(), note:$('mfNote').value.trim(), blob, date:dayKey(new Date()), right:0, wrong:0, streak:0, mastered:false});
+    } catch (err) { $('mfStatus').textContent = 'একটা ছবি সেভ হয়নি। ফোনে জায়গা আছে কিনা দেখো।'; }
+  }
+  if (n) $('mfStatus').textContent = '✅ ' + n + 'টা ছবি ফোল্ডারে রাখা হলো।';
+  $('mfFile').value = ''; $('mfNote').value = ''; drawList();
+};
+
+/* exam */
+let q = [], at = 0, tally = {ok:0, no:0}, began = 0, ticker = null;
+const body = () => $('mxBody');
+function closeMx() { clearInterval(ticker); urls.forEach(URL.revokeObjectURL); urls = []; $('mx').style.display = 'none'; document.body.style.overflow = data.run ? 'hidden' : ''; drawList(); }
+$('mxClose').onclick = closeMx;
+
+$('mxStart').onclick = async () => {
+  let items = (await all()).filter(i => (!$('mxSub').value || i.sub === $('mxSub').value) && ($('mxAgain').checked || !i.mastered));
+  if (!items.length) return alert('পরীক্ষার জন্য কোনো ছবি নেই। আগে ভুলের ছবি রাখো।');
+  items = items.map(i => [((i.wrong || 0) - (i.right || 0)) + Math.random(), i]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  q = items.slice(0, +$('mxCount').value || items.length); at = 0; tally = {ok:0, no:0};
+  $('mx').style.display = 'flex'; document.body.style.overflow = 'hidden'; show1();
+};
+
+function show1() {
+  clearInterval(ticker);
+  if (at >= q.length) return finish();
+  const i = q[at], clock = el('div'), img = el('img'), u = URL.createObjectURL(i.blob);
+  urls.push(u); img.src = u; img.alt = 'প্রশ্ন'; clock.id = 'mxClock';
+  $('mxTitle').textContent = SUBS[i.sub] + (i.chapter ? ' • ' + i.chapter : '') + ' • ' + (at + 1) + '/' + q.length;
+  const answer = el('div', i.note || 'এই ছবিতে কোনো নোট নেই। বই বা শিক্ষকের সাথে মিলিয়ে নাও।'); answer.style.cssText = 'display:none;white-space:pre-wrap;padding:10px;border:1px solid var(--gold);border-radius:10px;margin:8px 0';
+  const marks = el('div', undefined, 'row'); marks.style.display = 'none';
+  const mark = ok => async () => {
+    i.right = (i.right || 0) + (ok ? 1 : 0); i.wrong = (i.wrong || 0) + (ok ? 0 : 1);
+    i.streak = ok ? (i.streak || 0) + 1 : 0; i.mastered = i.streak >= 2;
+    ok ? tally.ok++ : tally.no++; await put(i); at++; show1();
+  };
+  const yes = button('পেরেছি', mark(true)), no = button('পারিনি', mark(false), 'ghost');
+  yes.style.flex = no.style.flex = '1'; marks.append(yes, no);
+  const reveal = button('সমাধান / নোট দেখো', () => { answer.style.display = 'block'; marks.style.display = 'flex'; reveal.style.display = 'none'; clearInterval(ticker); });
+  body().replaceChildren(clock, img, el('p', 'খাতায় সলভ করো, তারপর সমাধান দেখো।', 'muted'), reveal, answer, marks);
+  body().scrollTop = 0; began = Date.now();
+  const t = () => { const s = Math.floor((Date.now() - began) / 1000); clock.textContent = '⏱️ ' + two(Math.floor(s / 60)) + ':' + two(s % 60); };
+  t(); ticker = setInterval(t, 1000);
+}
+function finish() {
+  $('mxTitle').textContent = 'ফলাফল';
+  body().replaceChildren(el('h2', tally.ok + ' / ' + q.length + ' ঠিক'),
+    el('p', 'পারোনি ' + tally.no + 'টা, ওগুলো আবার আসবে। কোনো ছবি পরপর ২ বার ঠিক করলে "শেখা হয়েছে" হবে।'), button('শেষ', closeMx));
+}
+drawList(); show('focus');
+})();
+</script>
 </body>
+
 
 
 
