@@ -1342,7 +1342,105 @@ function finish() {
 drawList(); show('focus');
 })();
 </script>
+<script>
+/* ========== Backup that includes mistake photos ========== */
+(() => {
+const open = () => new Promise((ok, fail) => {
+  const r = indexedDB.open('buetFocusMistakes', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('items', {keyPath:'id'});
+  r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+});
+const toUrl = b => new Promise((ok, fail) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => fail(f.error); f.readAsDataURL(b); });
+const finished = tx => new Promise((ok, fail) => { tx.oncomplete = ok; tx.onerror = tx.onabort = () => fail(tx.error); });
+
+$('export').closest('section').insertAdjacentHTML('beforeend', '<p class="muted">ব্যাকআপে ভুলের ছবিগুলোও থাকে (PDF থাকে না), তাই ফাইল বড় হতে পারে। ফাইলটা Google Drive বা Telegram-এ রেখে দিও।</p><p id="bkStatus" class="muted"></p>');
+
+$('export').onclick = async () => {
+  $('bkStatus').textContent = 'ব্যাকআপ বানানো হচ্ছে...';
+  try {
+    const db = await open(), req = db.transaction('items').objectStore('items').getAll();
+    const items = await new Promise((ok, fail) => { req.onsuccess = () => ok(req.result); req.onerror = () => fail(req.error); });
+    db.close();
+    const photos = [];
+    for (const i of items) photos.push({...i, blob:await toUrl(i.blob)});
+    const file = new Blob([JSON.stringify({...data, run:null, _photos:photos})], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = 'buet-focus-backup-' + dayKey(new Date()) + '.json';
+    document.body.append(a); a.click(); a.remove();
+    $('bkStatus').textContent = '✅ ব্যাকআপ নামানো হয়েছে (ছবি ' + photos.length + 'টা)। ' + (file.size / 1048576).toFixed(1) + ' MB';
+  } catch (e) { $('bkStatus').textContent = 'ব্যাকআপ হয়নি। ফোনে জায়গা আছে কিনা দেখো।'; }
+};
+
+$('import').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.tasks) || !Array.isArray(d.goals) || typeof d.total !== 'number') throw 0;
+    const hasPhotos = Array.isArray(d._photos);
+    if (!confirm('এখনকার ডেটা মুছে ব্যাকআপের ডেটা বসবে' + (hasPhotos ? ', ভুলের ছবিসহ' : ' (এই ব্যাকআপে ছবি নেই, আগের ছবিগুলো থাকবে)') + '। ঠিক আছে?')) return;
+    $('bkStatus').textContent = 'ফিরিয়ে আনা হচ্ছে...';
+    let items = [];
+    if (hasPhotos) items = await Promise.all(d._photos.map(async p => ({...p, blob:await (await fetch(p.blob)).blob()})));
+    if (hasPhotos) {
+      const db = await open(), tx = db.transaction('items', 'readwrite'), s = tx.objectStore('items');
+      s.clear(); items.forEach(i => s.put(i));
+      await finished(tx); db.close();
+    }
+    delete d._photos; d.run = null;
+    localStorage.setItem(KEY, JSON.stringify(d)); location.reload();
+  } catch (err) { $('bkStatus').textContent = 'ফিরিয়ে আনা যায়নি। ফাইলটা ঠিক ব্যাকআপ কিনা দেখো।'; }
+};
+})();
+</script>
+<style>
+html.bijoy{--gold:#ffcf6e;--cream:#f6efe4;--red:#f42a41}
+html.bijoy body{background:#03150f;color:var(--cream)}
+html.bijoy #bg{background:var(--photo) center/cover,radial-gradient(circle at 85% 6%,#f42a4155,transparent 45%),radial-gradient(circle at 10% 90%,#0a7a5a44,transparent 50%),linear-gradient(#063d2f,#03150f)}
+html.bijoy #bg::after{background:linear-gradient(#02140ecc,#020f0bee)}
+html.bijoy header{padding-top:128px;border-color:#ffcf6e66;background:radial-gradient(circle at 50% 70px,#f42a41 0 42px,transparent 43px),radial-gradient(circle at 50% 70px,#f42a4166,transparent 140px),linear-gradient(#075340,#02241b);box-shadow:0 16px 40px #000a}
+html.bijoy header p{color:var(--cream)}
+html.bijoy section{background:linear-gradient(160deg,#0b4a3ad9,#052a20d9);border:1px solid #ffcf6e40}
+html.bijoy .hero{background:linear-gradient(160deg,#a61e30e6,#5c0f1ae6)}
+html.bijoy h2{border-bottom-color:#ffcf6e33}
+html.bijoy input,html.bijoy select,html.bijoy textarea{background:#03150f;border-color:#ffcf6e55;color:var(--cream)}
+html.bijoy button{background:linear-gradient(160deg,#e02a3e,#8f1424);border-color:#ffcf6e80;color:#fff}
+html.bijoy button.ghost,html.bijoy .chips button{background:transparent}
+html.bijoy button.on,html.bijoy .chips button.on{background:var(--gold);color:#04201a}
+html.bijoy nav{background:#04251cf5;border-top-color:#ffcf6e55}
+html.bijoy nav button{background:transparent;border-color:transparent}
+html.bijoy nav button.on{background:var(--gold);color:#04201a}
+html.bijoy .bar i,html.bijoy .hero .bar i,html.bijoy #week i{background:linear-gradient(90deg,#f42a41,#ffcf6e)}
+html.bijoy #lock{background:radial-gradient(circle at 50% 35%,#8f1424,#03150f 70%)}
+html.bijoy #ring{background:conic-gradient(#f42a41 var(--p,0%),#0b3a2d 0)}
+html.bijoy #ring div{background:#03150f}
+html.bijoy #reader,html.bijoy #exam,html.bijoy #mx,html.bijoy #prac,html.bijoy .sheet{background:#03150f}
+html.bijoy #aiBox{background:#052a20;border-top-color:var(--gold)}
+html.bijoy #exam .grid button:not(.done):not(.later){background:#0b3a2d}
+html.bijoy .mitem,html.bijoy .res{border-bottom-color:#ffcf6e33}
+</style>
+<script>
+/* ========== Theme: Bijoy (green and red) or the earlier brown-maroon ========== */
+(() => {
+const KEYT = 'buetFocusTheme';
+const head = document.querySelector('header'), tag = head.querySelector('span'), line = head.querySelector('p');
+const original = [tag.textContent, line.textContent];
+const read = () => { try { return localStorage.getItem(KEYT) || 'bijoy'; } catch (e) { return 'bijoy'; } };
+function apply(t) {
+  document.documentElement.classList.toggle('bijoy', t === 'bijoy');
+  tag.textContent = t === 'bijoy' ? 'বিজয়ের মাস • ১৬ ডিসেম্বর' : original[0];
+  line.textContent = t === 'bijoy' ? 'বিজয়ের চেতনায় আজ শৃঙ্খলা, কাল BUET।' : original[1];
+}
+panel('me', '🎨 থিম', '<select id="themePick" aria-label="থিম"><option value="bijoy">🇧🇩 বিজয় (সবুজ-লাল)</option><option value="classic">ব্রাউন-মেরুন (আগের)</option></select>');
+$('themePick').value = read();
+$('themePick').onchange = () => { try { localStorage.setItem(KEYT, $('themePick').value); } catch (e) {} apply($('themePick').value); };
+apply(read()); show('focus');
+})();
+</script>
 </body>
+
+
 
 
 
